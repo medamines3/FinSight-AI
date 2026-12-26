@@ -1,0 +1,603 @@
+import React, { useState } from 'react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Cell,
+} from 'recharts';
+import { ExternalLink, Plus, Trash2, Sparkles, Info } from 'lucide-react';
+import {
+  DEFAULT_RATES,
+  SCENARIO_TITLES,
+  calc,
+  calcPrior,
+  fmt,
+  money,
+  pct,
+  type BaseTuple,
+} from '../lib/finance';
+import { AnimatedNumber } from '../components/AnimatedNumber';
+
+interface BenchmarkRow {
+  id: string;
+  company: string;
+  revenueMio: number | null;
+  ebitdaMarginPct: number | null;
+  growthPct: number | null;
+  sourceLabel: string;
+  isDemo?: boolean;
+}
+
+interface MarketPageProps {
+  companyName: string;
+  baseValues: BaseTuple;
+  importFileName: string | null;
+  onAskMarketResearch: (prompt: string) => void;
+}
+
+const MARKET_PROMPTS = [
+  'Vergleiche Umsatzwachstum und EBITDA-Marge führender europäischer Automobilzulieferer mit aktuellen Originalquellen.',
+  'Welche makroökonomischen Risiken nennt die Deutsche Bundesbank für die deutsche Industrie im Jahr 2027?',
+  'Fasse aktuelle Branchentrends für deutsche Mittelstandszulieferer in der Automobilindustrie zusammen (Energie, Lohn, Nachfrage).',
+] as const;
+
+export function MarketPage({ companyName, baseValues, importFileName, onAskMarketResearch }: MarketPageProps) {
+  const prior = calcPrior(baseValues);
+  const planBase = calc(DEFAULT_RATES[1], baseValues);
+  const internalRows: BenchmarkRow[] = [
+    {
+      id: 'demo-base',
+      company: `${companyName} (Basis 2026)`,
+      revenueMio: prior[0] / 1_000_000,
+      ebitdaMarginPct: Number(prior[7].toFixed(2)),
+      growthPct: 0,
+      sourceLabel: importFileName ? `Importiert: ${importFileName}` : 'Demonstrationsdaten (internes Modell)',
+      isDemo: true,
+    },
+    {
+      id: 'demo-plan',
+      company: `${companyName} (Basisplan 2027)`,
+      revenueMio: planBase[0] / 1_000_000,
+      ebitdaMarginPct: Number(planBase[7].toFixed(2)),
+      growthPct: DEFAULT_RATES[1][0],
+      sourceLabel: importFileName ? `Importiert: ${importFileName}` : 'Demonstrationsdaten (internes Modell)',
+      isDemo: true,
+    },
+  ];
+  const [customRows, setCustomRows] = useState<BenchmarkRow[]>([]);
+  const [activeRevKind, setActiveRevKind] = useState<'demo' | 'ext' | null>(null);
+  const [activeMarginKind, setActiveMarginKind] = useState<'demo' | 'neg' | 'ext' | null>(null);
+  const rows = [...internalRows, ...customRows];
+
+  const [newCompany, setNewCompany] = useState('');
+  const [newRevenue, setNewRevenue] = useState('');
+  const [newMargin, setNewMargin] = useState('');
+  const [newGrowth, setNewGrowth] = useState('');
+  const [newSource, setNewSource] = useState('');
+
+  const parseNum = (s: string): number | null => {
+    const cleaned = s.trim().replace(/\./g, '').replace(',', '.');
+    if (!cleaned) return null;
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  const addBenchmark = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCompany.trim()) return;
+    setCustomRows((prev) => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        company: newCompany.trim(),
+        revenueMio: parseNum(newRevenue),
+        ebitdaMarginPct: parseNum(newMargin),
+        growthPct: parseNum(newGrowth),
+        sourceLabel: newSource.trim() || 'Manuell erfasst (Quelle prüfen)',
+      },
+    ]);
+    setNewCompany('');
+    setNewRevenue('');
+    setNewMargin('');
+    setNewGrowth('');
+    setNewSource('');
+  };
+
+  const chartRows = rows.filter((r) => r.revenueMio !== null);
+  const marginRows = rows.filter((r) => r.ebitdaMarginPct !== null);
+  const scenarioSnapshots = SCENARIO_TITLES.map((t, i) => ({
+    name: t,
+    ...(() => {
+      const c = calc(DEFAULT_RATES[i], baseValues);
+      return { revenue: c[0], costs: c[5], ebitda: c[6], margin: c[7] };
+    })(),
+  }));
+
+  return (
+    <div className="space-y-6 fs-view-enter">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
+            Marktintelligenz
+          </h1>
+          <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
+            Wettbewerbs-Benchmarking, Branchenkontext und verifizierte Marktvergleiche
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onAskMarketResearch(MARKET_PROMPTS[0])}
+          className="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Sparkles className="w-4 h-4 fs-sparkle-anim" />
+          <span>Marktrecherche starten</span>
+        </button>
+      </div>
+
+      {/* Data transparency notice */}
+      <div className="flex items-start gap-3 p-4 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[13px] text-[var(--fs-ink-2)]">
+        <Info className="w-4 h-4 text-[var(--fs-accent)] shrink-0 mt-0.5" />
+        <p className="leading-relaxed">
+          <strong className="text-[var(--fs-ink)]">Datentransparenz:</strong> Ohne verbundene Live-Datenquelle werden ausschließlich
+          die gekennzeichneten Demonstrationsdaten des Modells sowie manuell hinzugefügte Vergleichswerte angezeigt.
+          Nicht verfügbare Angaben werden ausdrücklich als <span className="font-mono-num">Nicht verfügbar</span> ausgewiesen
+          und niemals mit <span className="font-mono-num">0</span> verwechselt.
+        </p>
+      </div>
+
+      {/* Industry Context & Verified Public Reference */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <article className="lg:col-span-7 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-4">
+          <div>
+            <h2 className="text-[16px] font-semibold">Branchenanalyse &amp; Makroreferenz</h2>
+            <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
+              Öffentliche Primärquelle aus der Ausgangsdatei
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] space-y-2.5">
+            <div className="text-[12px] font-medium text-[var(--fs-ink-3)]">
+              Deutsche Bundesbank · Pressemitteilung vom 18.12.2026
+            </div>
+            <h3 className="text-[15px] font-semibold text-[var(--fs-ink)]">
+              Deutschland-Prognose der Bundesbank: Deutsche Wirtschaft im Aufschwung
+            </h3>
+            <p className="text-[13px] text-[var(--fs-ink-2)] leading-relaxed">
+              Referenzquelle zur gesamtwirtschaftlichen Einordnung der drei Planungsszenarien (Optimistisch, Basis, Pessimistisch).
+              Einzelne Konjunktur- oder Branchenkennzahlen werden erst nach explizitem Abruf und Quellenprüfung übernommen.
+            </p>
+            <a
+              href="https://www.bundesbank.de/de/presse/pressemitteilungen/deutschland-prognose-der-bundesbank-deutsche-wirtschaft-im-aufschwung-1019294"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--fs-accent)] hover:underline"
+            >
+              <span>Originalquelle öffnen</span>
+              <ExternalLink className="w-3.5 h-3.5 fs-ext-arrow transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[12.5px] font-medium text-[var(--fs-ink-3)]">
+              Markt- und Trendfragen an den KI-Assistenten
+            </div>
+            <div className="flex flex-col gap-2">
+              {MARKET_PROMPTS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => onAskMarketResearch(p)}
+                  className="text-left px-3.5 py-2.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[13px] text-[var(--fs-ink-2)] hover:border-[var(--fs-accent)] hover:text-[var(--fs-ink)] transition-colors cursor-pointer"
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
+        </article>
+
+        <article className="lg:col-span-5 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col">
+          <div className="mb-3">
+            <h2 className="text-[16px] font-semibold">Interne Szenariospanne (Demo)</h2>
+            <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
+              Referenzkorridor des Modells 2027
+            </p>
+          </div>
+
+          <div className="space-y-3 flex-1">
+            {scenarioSnapshots.map((s, idx) => (
+              <div
+                key={s.name}
+                className="p-3.5 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] space-y-1.5"
+              >
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="font-semibold text-[var(--fs-ink)]">{s.name}</span>
+                  <AnimatedNumber
+                    value={s.margin}
+                    format={pct}
+                    duration={640}
+                    delay={idx * 50}
+                    className="font-mono-num font-semibold text-[var(--fs-accent)]"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-[12px] font-mono-num text-[var(--fs-ink-2)]">
+                  <div>
+                    <div className="text-[11px] text-[var(--fs-ink-3)]">Umsatz</div>
+                    <AnimatedNumber value={s.revenue} format={money} duration={640} delay={idx * 50} />
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[var(--fs-ink-3)]">Kosten</div>
+                    <AnimatedNumber value={s.costs} format={money} duration={640} delay={idx * 50} />
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[11px] text-[var(--fs-ink-3)]">EBITDA</div>
+                    <AnimatedNumber
+                      value={s.ebitda}
+                      format={money}
+                      duration={640}
+                      delay={idx * 50}
+                      className={s.ebitda < 0 ? 'text-[var(--fs-neg)]' : 'text-[var(--fs-pos)]'}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </article>
+      </div>
+
+      {/* Competitor Benchmarking Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-[16px] font-semibold">Umsatzvergleich (Benchmark)</h2>
+              <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
+                In Mio. € · Es werden nur vorhandene Zahlen gezeichnet
+              </p>
+            </div>
+            <div
+              className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
+              onMouseLeave={() => setActiveRevKind(null)}
+            >
+              {(
+                [
+                  { key: 'demo', label: 'Modell', colorVar: 'var(--fs-chart-total)' },
+                  { key: 'ext', label: 'Extern', colorVar: 'var(--fs-chart-up)' },
+                ] as const
+              ).map((leg) => {
+                const isActive = activeRevKind === leg.key;
+                const isDimmed = activeRevKind !== null && !isActive;
+                return (
+                  <button
+                    key={leg.key}
+                    type="button"
+                    onMouseEnter={() => setActiveRevKind(leg.key)}
+                    onMouseLeave={() => setActiveRevKind(null)}
+                    onFocus={() => setActiveRevKind(leg.key)}
+                    onBlur={() => setActiveRevKind(null)}
+                    className={[
+                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer transition-all duration-200',
+                      isActive
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                        : isDimmed
+                        ? 'opacity-40'
+                        : 'hover:text-[var(--fs-ink)]',
+                    ].join(' ')}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-[2px]"
+                      style={{ backgroundColor: leg.colorVar }}
+                    />
+                    <span>{leg.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="h-[240px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartRows} margin={{ top: 10, right: 14, left: 0, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--fs-chart-grid)" vertical={false} />
+                <XAxis
+                  dataKey="company"
+                  tick={{ fill: 'var(--fs-ink-2)', fontSize: 11.5 }}
+                  axisLine={{ stroke: 'var(--fs-chart-grid)' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: 'var(--fs-ink-3)', fontSize: 11.5 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={56}
+                  tickFormatter={(v) => `${fmt(Number(v), 1)} M`}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--fs-surface)',
+                    borderColor: 'var(--fs-line-strong)',
+                    borderRadius: '10px',
+                    fontSize: '12px',
+                    color: 'var(--fs-ink)',
+                  }}
+                  labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
+                  itemStyle={{ color: 'var(--fs-ink-2)' }}
+                  formatter={(v: unknown) => [`${fmt(Number(v), 2)} Mio. €`, 'Umsatz']}
+                />
+                <Bar
+                  dataKey="revenueMio"
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={44}
+                  onMouseLeave={() => setActiveRevKind(null)}
+                >
+                  {chartRows.map((entry, idx) => {
+                    const kind = entry.isDemo ? 'demo' : 'ext';
+                    const isMatch = activeRevKind === null || activeRevKind === kind;
+                    const isHighlighted = activeRevKind === kind;
+                    return (
+                      <Cell
+                        key={idx}
+                        fill={entry.isDemo ? 'var(--fs-chart-total)' : 'var(--fs-chart-up)'}
+                        fillOpacity={isMatch ? 1 : 0.2}
+                        onMouseEnter={() => setActiveRevKind(kind)}
+                        style={{
+                          transition: 'fill-opacity 220ms ease, filter 220ms ease',
+                          filter: isHighlighted ? 'brightness(1.12) saturate(1.2)' : 'none',
+                          cursor: 'pointer',
+                        }}
+                      />
+                    );
+                  })}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </article>
+
+        <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-[16px] font-semibold">Profitabilitätsvergleich (EBITDA-Marge)</h2>
+              <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
+                In % · Abgrenzungsunterschiede bei externen Quellen beachten
+              </p>
+            </div>
+            <div
+              className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
+              onMouseLeave={() => setActiveMarginKind(null)}
+            >
+              {(
+                [
+                  { key: 'demo', label: 'Modell', colorVar: 'var(--fs-lavender)' },
+                  { key: 'ext', label: 'Extern', colorVar: 'var(--fs-chart-up)' },
+                  { key: 'neg', label: 'Negativ', colorVar: 'var(--fs-chart-down)' },
+                ] as const
+              ).map((leg) => {
+                const isActive = activeMarginKind === leg.key;
+                const isDimmed = activeMarginKind !== null && !isActive;
+                return (
+                  <button
+                    key={leg.key}
+                    type="button"
+                    onMouseEnter={() => setActiveMarginKind(leg.key)}
+                    onMouseLeave={() => setActiveMarginKind(null)}
+                    onFocus={() => setActiveMarginKind(leg.key)}
+                    onBlur={() => setActiveMarginKind(null)}
+                    className={[
+                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer transition-all duration-200',
+                      isActive
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                        : isDimmed
+                        ? 'opacity-40'
+                        : 'hover:text-[var(--fs-ink)]',
+                    ].join(' ')}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-[2px]"
+                      style={{ backgroundColor: leg.colorVar }}
+                    />
+                    <span>{leg.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="h-[240px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={marginRows} margin={{ top: 10, right: 14, left: 0, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--fs-chart-grid)" vertical={false} />
+                <XAxis
+                  dataKey="company"
+                  tick={{ fill: 'var(--fs-ink-2)', fontSize: 11.5 }}
+                  axisLine={{ stroke: 'var(--fs-chart-grid)' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: 'var(--fs-ink-3)', fontSize: 11.5 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={50}
+                  tickFormatter={(v) => `${fmt(Number(v), 0)} %`}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--fs-surface)',
+                    borderColor: 'var(--fs-line-strong)',
+                    borderRadius: '10px',
+                    fontSize: '12px',
+                    color: 'var(--fs-ink)',
+                  }}
+                  labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
+                  itemStyle={{ color: 'var(--fs-ink-2)' }}
+                  formatter={(v: unknown) => [pct(Number(v)), 'EBITDA-Marge']}
+                />
+                <Bar
+                  dataKey="ebitdaMarginPct"
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={44}
+                  onMouseLeave={() => setActiveMarginKind(null)}
+                >
+                  {marginRows.map((entry, idx) => {
+                    const kind =
+                      (entry.ebitdaMarginPct ?? 0) < 0
+                        ? 'neg'
+                        : entry.isDemo
+                        ? 'demo'
+                        : 'ext';
+                    const isMatch = activeMarginKind === null || activeMarginKind === kind;
+                    const isHighlighted = activeMarginKind === kind;
+                    return (
+                      <Cell
+                        key={idx}
+                        fill={
+                          kind === 'neg'
+                            ? 'var(--fs-chart-down)'
+                            : kind === 'demo'
+                            ? 'var(--fs-lavender)'
+                            : 'var(--fs-chart-up)'
+                        }
+                        fillOpacity={isMatch ? 1 : 0.2}
+                        onMouseEnter={() => setActiveMarginKind(kind)}
+                        style={{
+                          transition: 'fill-opacity 220ms ease, filter 220ms ease',
+                          filter: isHighlighted ? 'brightness(1.12) saturate(1.22)' : 'none',
+                          cursor: 'pointer',
+                        }}
+                      />
+                    );
+                  })}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </article>
+      </div>
+
+      {/* Add verified competitor entry + table */}
+      <section className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-4">
+        <div>
+          <h2 className="text-[16px] font-semibold">Wettbewerber-Matrix erweitern</h2>
+          <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
+            Fügen Sie verifizierte Marktdaten hinzu. Leere Felder bleiben ausdrücklich „Nicht verfügbar“.
+          </p>
+        </div>
+
+        <form onSubmit={addBenchmark} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+          <input
+            type="text"
+            value={newCompany}
+            onChange={(e) => setNewCompany(e.target.value)}
+            placeholder="Unternehmen *"
+            className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)]"
+          />
+          <input
+            type="text"
+            value={newRevenue}
+            onChange={(e) => setNewRevenue(e.target.value)}
+            placeholder="Umsatz (Mio. €)"
+            className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)] font-mono-num"
+          />
+          <input
+            type="text"
+            value={newMargin}
+            onChange={(e) => setNewMargin(e.target.value)}
+            placeholder="EBITDA-Marge (%)"
+            className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)] font-mono-num"
+          />
+          <input
+            type="text"
+            value={newGrowth}
+            onChange={(e) => setNewGrowth(e.target.value)}
+            placeholder="Wachstum (%)"
+            className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)] font-mono-num"
+          />
+          <input
+            type="text"
+            value={newSource}
+            onChange={(e) => setNewSource(e.target.value)}
+            placeholder="Quelle / Geschäftsjahr"
+            className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)]"
+          />
+          <button
+            type="submit"
+            disabled={!newCompany.trim()}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] px-4 py-2 text-[13px] font-medium hover:opacity-90 cursor-pointer disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Ergänzen</span>
+          </button>
+        </form>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px] border-collapse whitespace-nowrap">
+            <thead>
+              <tr className="bg-[var(--fs-surface-2)] border-b border-[var(--fs-line)]">
+                <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">Unternehmen</th>
+                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">Umsatz</th>
+                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">EBITDA-Marge</th>
+                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">Wachstum</th>
+                <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">Quelle</th>
+                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">Aktion</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-b last:border-b-0 border-[var(--fs-line)]">
+                  <td className="px-3.5 py-2.5 font-medium text-[var(--fs-ink)]">{r.company}</td>
+                  <td className="px-3.5 py-2.5 text-right font-mono-num text-[var(--fs-ink-2)]">
+                    {r.revenueMio !== null ? (
+                      <AnimatedNumber
+                        value={r.revenueMio}
+                        format={(n) => `${fmt(n, 2)} Mio. €`}
+                        duration={600}
+                      />
+                    ) : (
+                      'Nicht verfügbar'
+                    )}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right font-mono-num text-[var(--fs-ink-2)]">
+                    {r.ebitdaMarginPct !== null ? (
+                      <AnimatedNumber value={r.ebitdaMarginPct} format={pct} duration={600} />
+                    ) : (
+                      'Nicht verfügbar'
+                    )}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right font-mono-num text-[var(--fs-ink-2)]">
+                    {r.growthPct !== null ? (
+                      <AnimatedNumber
+                        value={r.growthPct}
+                        format={(n) => `${n > 0 ? '+' : ''}${fmt(n, 1)} %`}
+                        duration={600}
+                      />
+                    ) : (
+                      'Nicht verfügbar'
+                    )}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-[var(--fs-ink-3)]">{r.sourceLabel}</td>
+                  <td className="px-3.5 py-2.5 text-right">
+                    {!r.isDemo ? (
+                      <button
+                        type="button"
+                        onClick={() => setCustomRows((prev) => prev.filter((x) => x.id !== r.id))}
+                        aria-label="Eintrag löschen"
+                        className="p-1.5 rounded-md text-[var(--fs-ink-3)] hover:text-[var(--fs-neg)] cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <span className="text-[11.5px] text-[var(--fs-ink-3)]">Demo</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

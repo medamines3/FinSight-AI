@@ -1,0 +1,561 @@
+import React, { useState } from 'react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
+import { Printer, Download, ChevronDown } from 'lucide-react';
+import {
+  COST_NAMES,
+  DEFAULT_RATES,
+  LINE_NAMES,
+  SCENARIO_TITLES,
+  buildScenarioCsv,
+  calc,
+  calcPrior,
+  computeWaterfallSteps,
+  fmt,
+  isCustomRates,
+  money,
+  pct,
+  signedMoney,
+  type BaseTuple,
+  type RatesTuple,
+  type ScenarioIndex,
+} from '../lib/finance';
+import { AnimatedNumber } from '../components/AnimatedNumber';
+
+interface ReportsPageProps {
+  companyName: string;
+  selectedScenario: ScenarioIndex;
+  rates: RatesTuple;
+  baseValues: BaseTuple;
+  importFileName: string | null;
+}
+
+const COLORS = ['var(--fs-chart-total)', 'var(--fs-chart-up)', '#e0a448', 'var(--fs-lavender)'];
+
+export function ReportsPage({ companyName, selectedScenario, rates, baseValues, importFileName }: ReportsPageProps) {
+  const [showMethod, setShowMethod] = useState(false);
+  const [hoveredReportBar, setHoveredReportBar] = useState<string | null>(null);
+  const [hoveredCostName, setHoveredCostName] = useState<string | null>(null);
+
+  const custom = isCustomRates(rates, selectedScenario);
+  const prior = calcPrior(baseValues);
+  const active = calc(rates, baseValues);
+  const scenarioLabel = `${SCENARIO_TITLES[selectedScenario]}${custom ? ' (angepasst)' : ''}`;
+  const { dif } = computeWaterfallSteps(active, baseValues);
+
+  const allCols = [
+    { label: '2026', data: prior },
+    ...SCENARIO_TITLES.map((t, idx) => ({ label: t, data: calc(DEFAULT_RATES[idx], baseValues) })),
+    ...(custom ? [{ label: 'Angepasst', data: active }] : []),
+  ];
+
+  const rowLabels = [...LINE_NAMES, 'Aufwendungen', 'EBITDA', 'EBITDA-Marge'];
+
+  const ebitdaChartData = allCols.map((c) => ({ name: c.label, EBITDA: c.data[6] }));
+  const costDist = COST_NAMES.map((name, i) => ({
+    name,
+    value: active[i + 1],
+    color: COLORS[i],
+  }));
+
+  const ebitdaDelta = active[6] - prior[6];
+  const marginDelta = active[7] - prior[7];
+
+  // Risks & recommendations derived directly from calculated drivers
+  const costDeltas = [1, 2, 3, 4].map((idx) => ({
+    name: LINE_NAMES[idx],
+    delta: active[idx] - baseValues[idx],
+    pctChange: rates[idx],
+    per1Pp: baseValues[idx] / 100,
+  }));
+  const biggestCostIncrease = costDeltas.slice().sort((a, b) => b.delta - a.delta)[0];
+  const energyStress = Math.round(baseValues[3] * 1.25);
+
+  const risks = [
+    {
+      title: `Kostenentwicklung ${biggestCostIncrease.name}`,
+      detail:
+        biggestCostIncrease.delta > 0
+          ? `Im Szenario ${scenarioLabel} steigt die Position ${biggestCostIncrease.name} um ${money(biggestCostIncrease.delta)} (${biggestCostIncrease.pctChange > 0 ? '+' : ''}${fmt(biggestCostIncrease.pctChange, 1)} %). Jeder zusätzliche Prozentpunkt belastet das EBITDA mit ${money(biggestCostIncrease.per1Pp)}.`
+          : `Im aktuellen Szenario ergeben sich keine steigenden Einzelkosten gegenüber 2026. Dennoch wirken Kostensteigerungen bei Material mit ${money(baseValues[1] / 100)} je +1 Pp. stark auf das Ergebnis.`,
+    },
+    {
+      title: 'Umsatzabhängigkeit und Auslastung',
+      detail: `Ein Umsatzrückgang von 1 Prozentpunkt gegenüber 2026 reduziert das EBITDA bei unveränderten Kosten um ${money(baseValues[0] / 100)}. Für ${money(prior[6])} EBITDA werden ${money(active[5] + prior[6])} Umsatz benötigt.`,
+    },
+    {
+      title: importFileName ? 'Datenqualität & Planungsprämissen' : 'Planungsprämissen ohne reale Verträge',
+      detail: importFileName
+        ? `Die Ausgangswerte stammen aus „${importFileName}“. Die Veränderungsraten sind Modellannahmen ohne hinterlegte Lieferverträge oder Eintrittswahrscheinlichkeiten.`
+        : 'Die Werte basieren auf Demonstrationsannahmen ohne hinterlegte Lieferverträge, Auftragsbestände oder Eintrittswahrscheinlichkeiten.',
+    },
+  ];
+
+  const recommendations = [
+    {
+      title: 'Preisanpassungen und Materialeffizienz absichern',
+      detail: `Material beträgt im Basisjahr ${money(baseValues[1])}. Langfristige Lieferkonditionen und Ausschussreduktion besitzen hier einen hohen Ergebnishebel.`,
+    },
+    {
+      title: 'Energiekosten aktiv beobachten',
+      detail: `Bei einem Anstieg auf ${money(energyStress)} Energiekosten (+25 % ggü. Basis) sinkt das EBITDA bei sonst unverändertem Plan um ${money(Math.max(0, energyStress - active[3]))}.`,
+    },
+    {
+      title: 'Szenariobasiertes Controlling etablieren',
+      detail: `Abweichungen gegenüber dem Basisplan monatlich gegen den Zielumsatz von ${money(active[5] + prior[6])} abgleichen.`,
+    },
+  ];
+
+  const handleExportCsv = () => {
+    const csv = buildScenarioCsv(custom, active, baseValues);
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Szenarien_2027.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  return (
+    <div id="report-print-root" className="space-y-6 fs-view-enter">
+      {/* Header & actions */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
+            Finanzberichte
+          </h1>
+          <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
+            {companyName} · Aktives Szenario: {scenarioLabel} ·{' '}
+            {importFileName ? `Importiert: ${importFileName}` : 'Demonstrationsdaten 2026 / 2027'}
+          </p>
+        </div>
+
+        <div className="no-print flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] text-[13px] font-medium text-[var(--fs-ink)] hover:border-[var(--fs-accent)] cursor-pointer whitespace-nowrap"
+          >
+            <Printer className="w-4 h-4" />
+            <span>Drucken / PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-4 h-4" />
+            <span>CSV exportieren</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Executive Summary */}
+      <section className="print-surface bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[17px] font-semibold">Executive Summary</h2>
+          <span className="text-[12px] text-[var(--fs-ink-3)]">
+            Planung 2027 · {scenarioLabel}
+          </span>
+        </div>
+        <p className="text-[14px] leading-relaxed text-[var(--fs-ink-2)] max-w-4xl">
+          Im Szenario <strong className="text-[var(--fs-ink)]">{scenarioLabel}</strong> erzielt {companyName}{' '}
+          einen Planumsatz von{' '}
+          <strong className="font-mono-num text-[var(--fs-ink)]">
+            <AnimatedNumber value={active[0]} format={money} duration={650} />
+          </strong>{' '}
+          bei operativen Aufwendungen von{' '}
+          <strong className="font-mono-num text-[var(--fs-ink)]">
+            <AnimatedNumber value={active[5]} format={money} duration={650} />
+          </strong>.
+          Das resultierende EBITDA liegt bei{' '}
+          <strong className="font-mono-num text-[var(--fs-ink)]">
+            <AnimatedNumber value={active[6]} format={money} duration={650} />
+          </strong>{' '}
+          (
+          <AnimatedNumber
+            value={ebitdaDelta}
+            format={(n) => `${n >= 0 ? '+' : ''}${fmt(n, 0)} €`}
+            duration={620}
+          />{' '}
+          gegenüber 2026), entsprechend einer EBITDA-Marge von{' '}
+          <strong className="font-mono-num text-[var(--fs-ink)]">
+            <AnimatedNumber value={active[7]} format={pct} duration={650} />
+          </strong>{' '}
+          (
+          <AnimatedNumber
+            value={marginDelta}
+            format={(n) => `${n >= 0 ? '+' : ''}${fmt(n, 2)} Prozentpunkte`}
+            duration={620}
+          />{' '}
+          gegenüber dem Basisjahr).
+        </p>
+      </section>
+
+      {/* Scenario KPI Table */}
+      <section className="print-surface bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5">
+        <div className="mb-3">
+          <h2 className="text-[16px] font-semibold">Alle Szenarien und Beträge im Überblick</h2>
+          <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">Beträge in €, Marge in %</p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px] border-collapse whitespace-nowrap">
+            <thead>
+              <tr className="bg-[var(--fs-surface-2)] border-b border-[var(--fs-line)]">
+                <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">Position</th>
+                {allCols.map((c) => (
+                  <th key={c.label} className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">
+                    {c.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rowLabels.map((label, rIdx) => (
+                <tr
+                  key={label}
+                  className={[
+                    'border-b last:border-b-0 border-[var(--fs-line)]',
+                    rIdx >= 6 ? 'font-semibold bg-[var(--fs-surface-2)]/40' : '',
+                  ].join(' ')}
+                >
+                  <td className="px-3.5 py-2.5 text-[var(--fs-ink)]">{label}</td>
+                  {allCols.map((c) => (
+                    <td key={c.label} className="px-3.5 py-2.5 text-right font-mono-num text-[var(--fs-ink-2)]">
+                      <AnimatedNumber
+                        value={rIdx === 7 ? c.data[7] : c.data[rIdx]}
+                        format={rIdx === 7 ? pct : money}
+                        duration={620}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Visual comparisons + EBITDA contributions */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <article className="print-surface lg:col-span-5 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5">
+          <h2 className="text-[15.5px] font-semibold mb-1">Beitrag zum EBITDA</h2>
+          <p className="text-[12px] text-[var(--fs-ink-3)] mb-3">
+            {scenarioLabel} gegenüber 2026
+          </p>
+          <table className="w-full text-[13px] border-collapse">
+            <thead>
+              <tr className="bg-[var(--fs-surface-2)] border-b border-[var(--fs-line)]">
+                <th className="px-3 py-2 text-left font-semibold text-[var(--fs-ink-3)]">Position</th>
+                <th className="px-3 py-2 text-right font-semibold text-[var(--fs-ink-3)]">Beitrag</th>
+              </tr>
+            </thead>
+            <tbody>
+              {LINE_NAMES.map((name, idx) => (
+                <tr key={name} className="border-b last:border-b-0 border-[var(--fs-line)]">
+                  <td className="px-3 py-2 text-[var(--fs-ink)]">{name}</td>
+                  <td
+                    className={[
+                      'px-3 py-2 text-right font-mono-num font-medium',
+                      dif[idx] > 0
+                        ? 'text-[var(--fs-pos)]'
+                        : dif[idx] < 0
+                        ? 'text-[var(--fs-neg)]'
+                        : 'text-[var(--fs-ink-3)]',
+                    ].join(' ')}
+                  >
+                    <AnimatedNumber value={dif[idx]} format={signedMoney} duration={600} />
+                  </td>
+                </tr>
+              ))}
+              <tr className="bg-[var(--fs-surface-2)]/50 font-semibold">
+                <td className="px-3 py-2 text-[var(--fs-ink)]">Gesamtveränderung</td>
+                <td
+                  className={[
+                    'px-3 py-2 text-right font-mono-num',
+                    ebitdaDelta >= 0 ? 'text-[var(--fs-pos)]' : 'text-[var(--fs-neg)]',
+                  ].join(' ')}
+                >
+                  <AnimatedNumber value={ebitdaDelta} format={signedMoney} duration={620} />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article className="print-surface lg:col-span-4 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
+          <h2 className="text-[15.5px] font-semibold mb-1">EBITDA-Vergleich</h2>
+          <p className="text-[12px] text-[var(--fs-ink-3)] mb-2">in € je Szenario</p>
+          <div className="h-[210px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={ebitdaChartData} margin={{ top: 8, right: 8, left: 0, bottom: 2 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--fs-chart-grid)" vertical={false} />
+                <XAxis dataKey="name" tick={{ fill: 'var(--fs-ink-3)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: 'var(--fs-ink-3)', fontSize: 11 }} axisLine={false} tickLine={false} width={54} tickFormatter={(v) => `${fmt(Number(v) / 1000, 0)} T`} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--fs-surface)',
+                    borderColor: 'var(--fs-line-strong)',
+                    borderRadius: '10px',
+                    fontSize: '12px',
+                    color: 'var(--fs-ink)',
+                  }}
+                  labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
+                  itemStyle={{ color: 'var(--fs-ink-2)' }}
+                  formatter={(v: unknown) => [money(Number(v)), 'EBITDA']}
+                />
+                <Bar
+                  dataKey="EBITDA"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={36}
+                  onMouseLeave={() => setHoveredReportBar(null)}
+                >
+                  {ebitdaChartData.map((d, i) => {
+                    const isMatch = hoveredReportBar === null || hoveredReportBar === d.name;
+                    const isHighlighted = hoveredReportBar === d.name;
+                    return (
+                      <Cell
+                        key={i}
+                        fill={d.EBITDA < 0 ? 'var(--fs-chart-down)' : 'var(--fs-chart-total)'}
+                        fillOpacity={isMatch ? 1 : 0.2}
+                        onMouseEnter={() => setHoveredReportBar(d.name)}
+                        style={{
+                          transition: 'fill-opacity 220ms ease, filter 220ms ease',
+                          filter: isHighlighted ? 'brightness(1.14) saturate(1.2)' : 'none',
+                          cursor: 'pointer',
+                        }}
+                      />
+                    );
+                  })}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </article>
+
+        <article className="print-surface lg:col-span-3 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0 flex flex-col items-center">
+          <div className="w-full mb-2">
+            <h2 className="text-[15.5px] font-semibold">Kostenstruktur</h2>
+            <p className="text-[12px] text-[var(--fs-ink-3)]">Planverteilung 2027</p>
+          </div>
+          <div className="h-[160px] w-[160px] [&_svg]:overflow-visible">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={costDist}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={46}
+                  outerRadius={68}
+                  paddingAngle={2}
+                  stroke="none"
+                  onMouseLeave={() => setHoveredCostName(null)}
+                >
+                  {costDist.map((entry, idx) => {
+                    const isMatch = hoveredCostName === null || hoveredCostName === entry.name;
+                    const isHighlighted = hoveredCostName === entry.name;
+                    return (
+                      <Cell
+                        key={idx}
+                        fill={entry.color}
+                        fillOpacity={isMatch ? 1 : 0.22}
+                        onMouseEnter={() => setHoveredCostName(entry.name)}
+                        style={{
+                          transformOrigin: '50% 50%',
+                          transformBox: 'view-box',
+                          transform: isHighlighted ? 'scale(1.08)' : 'scale(1)',
+                          transition: 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), fill-opacity 220ms ease, filter 220ms ease',
+                          filter: isHighlighted ? 'brightness(1.12) saturate(1.22)' : 'none',
+                          cursor: 'pointer',
+                        }}
+                      />
+                    );
+                  })}
+                </Pie>
+                <Tooltip
+                  wrapperStyle={{ zIndex: 30, pointerEvents: 'none' }}
+                  content={({ active: isActive, payload }) => {
+                    if (!isActive || !payload?.length) return null;
+                    const row = payload[0].payload as (typeof costDist)[number];
+                    const share = active[5] > 0 ? (row.value / active[5]) * 100 : 0;
+                    return (
+                      <div className="rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] px-3 py-2 text-[12px] shadow-lg whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 font-semibold text-[var(--fs-ink)]">
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: row.color }} />
+                          <span>{row.name}</span>
+                        </div>
+                        <div className="font-mono-num text-[var(--fs-ink-2)] mt-0.5">
+                          {money(row.value)} · {fmt(share, 1)} %
+                        </div>
+                      </div>
+                    );
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div
+            className="w-full space-y-1 mt-1 text-[11.5px]"
+            onMouseLeave={() => setHoveredCostName(null)}
+          >
+            {costDist.map((c) => {
+              const isActive = hoveredCostName === c.name;
+              const isDimmed = hoveredCostName !== null && !isActive;
+              return (
+                <div
+                  key={c.name}
+                  role="button"
+                  tabIndex={0}
+                  onMouseEnter={() => setHoveredCostName(c.name)}
+                  onMouseLeave={() => setHoveredCostName(null)}
+                  onFocus={() => setHoveredCostName(c.name)}
+                  onBlur={() => setHoveredCostName(null)}
+                  className={[
+                    'flex items-center justify-between px-2 py-1 -mx-2 rounded-md cursor-pointer transition-all duration-200',
+                    isActive
+                      ? 'bg-[var(--fs-surface-2)] font-semibold'
+                      : isDimmed
+                      ? 'opacity-40'
+                      : 'hover:bg-[var(--fs-surface-2)]/60',
+                  ].join(' ')}
+                >
+                  <span className="inline-flex items-center gap-1.5 text-[var(--fs-ink-2)]">
+                    <span
+                      className={[
+                        'w-2 h-2 rounded-full transition-transform duration-200',
+                        isActive ? 'scale-125' : '',
+                      ].join(' ')}
+                      style={{ backgroundColor: c.color }}
+                    />
+                    {c.name}
+                  </span>
+                  <span className="font-mono-num text-[var(--fs-ink)]">
+                    {active[5] === 0 ? (
+                      '—'
+                    ) : (
+                      <AnimatedNumber
+                        value={(c.value / active[5]) * 100}
+                        format={(n) => `${fmt(n, 1)} %`}
+                        duration={600}
+                      />
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </article>
+      </div>
+
+      {/* Risks & Recommendations */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <article className="print-surface bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-3">
+          <h2 className="text-[16px] font-semibold">Finanzielle Risiken</h2>
+          <div className="space-y-3">
+            {risks.map((item) => (
+              <div key={item.title} className="pb-3 last:pb-0 border-b last:border-b-0 border-[var(--fs-line)]">
+                <h3 className="text-[13.5px] font-semibold text-[var(--fs-ink)]">{item.title}</h3>
+                <p className="text-[13px] text-[var(--fs-ink-2)] mt-1 leading-relaxed">{item.detail}</p>
+              </div>
+            ))}
+          </div>
+        </article>
+
+        <article className="print-surface bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-3">
+          <h2 className="text-[16px] font-semibold">Handlungsempfehlungen</h2>
+          <div className="space-y-3">
+            {recommendations.map((item) => (
+              <div key={item.title} className="pb-3 last:pb-0 border-b last:border-b-0 border-[var(--fs-line)]">
+                <h3 className="text-[13.5px] font-semibold text-[var(--fs-ink)]">{item.title}</h3>
+                <p className="text-[13px] text-[var(--fs-ink-2)] mt-1 leading-relaxed">{item.detail}</p>
+              </div>
+            ))}
+          </div>
+        </article>
+      </div>
+
+      {/* Collapsible Methodology & Formulas */}
+      <section className="no-print bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowMethod((v) => !v)}
+          className="group w-full flex items-center justify-between px-5 py-4 text-left hover:bg-[var(--fs-surface-2)]/50 transition-colors cursor-pointer"
+        >
+          <span className="font-display font-semibold text-[15px] text-[var(--fs-ink)]">
+            Berechnungsmethodik &amp; Ausgangswerte 2026
+          </span>
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[var(--fs-surface-2)] text-[var(--fs-ink-2)] group-hover:text-[var(--fs-accent)] transition-colors">
+            <ChevronDown
+              className={[
+                'w-4 h-4 transition-transform duration-300 ease-out',
+                showMethod ? 'rotate-180 fs-chevron-up-nudge' : 'fs-chevron-down-nudge',
+              ].join(' ')}
+            />
+          </span>
+        </button>
+
+        {showMethod && (
+          <div className="px-5 pb-5 pt-2 border-t border-[var(--fs-line)] grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
+            <div className="space-y-2">
+              <div className="font-semibold text-[var(--fs-ink)]">Formeln</div>
+              <ul className="space-y-1.5 text-[var(--fs-ink-2)]">
+                <li>
+                  <span className="font-medium text-[var(--fs-ink)]">Planwert:</span>{' '}
+                  <span className="font-mono-num">Ausgangswert × (1 + Änderung / 100)</span>
+                </li>
+                <li>
+                  <span className="font-medium text-[var(--fs-ink)]">Aufwendungen:</span>{' '}
+                  <span className="font-mono-num">Material + Personal + Energie + Sonstiges</span>
+                </li>
+                <li>
+                  <span className="font-medium text-[var(--fs-ink)]">EBITDA:</span>{' '}
+                  <span className="font-mono-num">Umsatz − Aufwendungen</span>
+                </li>
+                <li>
+                  <span className="font-medium text-[var(--fs-ink)]">EBITDA-Marge:</span>{' '}
+                  <span className="font-mono-num">EBITDA / Umsatz × 100</span>
+                </li>
+                <li>
+                  <span className="font-medium text-[var(--fs-ink)]">Zielumsatz (1 Mio. € EBITDA):</span>{' '}
+                  <span className="font-mono-num">Plankosten + 1.000.000 €</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <div className="font-semibold text-[var(--fs-ink)]">
+                Ausgangswerte 2026 ({importFileName ? `Importiert: ${importFileName}` : 'Demo'})
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 font-mono-num text-[12.5px]">
+                {LINE_NAMES.map((n, i) => (
+                  <React.Fragment key={n}>
+                    <span className="text-[var(--fs-ink-2)]">{n}</span>
+                    <span className="text-right text-[var(--fs-ink)]">
+                      <AnimatedNumber value={baseValues[i]} format={money} duration={560} />
+                    </span>
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

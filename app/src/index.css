@@ -1,0 +1,498 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --fs-bg: #f6f7fa;
+  --fs-surface: #ffffff;
+  --fs-surface-2: #eef1f7;
+  --fs-surface-3: #e4e9f2;
+  --fs-sidebar: #0b1426;
+  --fs-sidebar-border: #192642;
+  --fs-sidebar-ink: #94a3c4;
+  --fs-sidebar-active: #162442;
+  --fs-ink: #0c162c;
+  --fs-ink-2: #475573;
+  --fs-ink-3: #6b7894;
+  --fs-line: #e2e7f0;
+  --fs-line-strong: #cbd3e3;
+  --fs-accent: #2748b8;
+  --fs-accent-hover: #1d3999;
+  --fs-accent-soft: #eaeffb;
+  --fs-lavender: #6d5cd6;
+  --fs-lavender-soft: #f0edfc;
+  --fs-pos: #0b7d65;
+  --fs-pos-soft: #e4f4ef;
+  --fs-neg: #ba3b28;
+  --fs-neg-soft: #fceae7;
+  --fs-warn: #b4690e;
+  --fs-warn-soft: #fdf2e3;
+  --fs-chart-total: #2748b8;
+  --fs-chart-up: #0d9488;
+  --fs-chart-down: #d14c38;
+  --fs-chart-cost: #6d5cd6;
+  --fs-chart-grid: #e3e8f2;
+  --fs-chart-axis: #98a4bc;
+  --fs-hero-bg: #0f1c3a;
+  --fs-hero-ink: #f8fafc;
+  --fs-hero-muted: #a6b7d8;
+  --fs-hero-border: #20325d;
+  --fs-hero-accent: #8fa9ff;
+  color-scheme: light;
+}
+
+.dark {
+  --fs-bg: #070d1c;
+  --fs-surface: #0e182e;
+  --fs-surface-2: #15223e;
+  --fs-surface-3: #1c2d50;
+  --fs-sidebar: #050a16;
+  --fs-sidebar-border: #14203b;
+  --fs-sidebar-ink: #8b9bc0;
+  --fs-sidebar-active: #142344;
+  --fs-ink: #edf1fb;
+  --fs-ink-2: #a5b3cf;
+  --fs-ink-3: #7888ab;
+  --fs-line: #1d2c4d;
+  --fs-line-strong: #2c406d;
+  --fs-accent: #7f9cff;
+  --fs-accent-hover: #9bb1ff;
+  --fs-accent-soft: #17274d;
+  --fs-lavender: #a99cf7;
+  --fs-lavender-soft: #211f45;
+  --fs-pos: #34d3ab;
+  --fs-pos-soft: #0d2b2a;
+  --fs-neg: #f48270;
+  --fs-neg-soft: #31191d;
+  --fs-warn: #f0b25c;
+  --fs-warn-soft: #2d2213;
+  --fs-chart-total: #7f9cff;
+  --fs-chart-up: #2ec4a0;
+  --fs-chart-down: #ee7461;
+  --fs-chart-cost: #a99cf7;
+  --fs-chart-grid: #1b2949;
+  --fs-chart-axis: #627398;
+  --fs-hero-bg: #111f3f;
+  --fs-hero-ink: #f4f7ff;
+  --fs-hero-muted: #9fb0d3;
+  --fs-hero-border: #253864;
+  --fs-hero-accent: #a99cf7;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--fs-bg);
+    color: var(--fs-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--fs-bg);
+    color: var(--fs-ink);
+    font-variant-numeric: tabular-nums;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--fs-ink);
+    letter-spacing: -0.025em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fs-accent);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Range sliders */
+input[type="range"].fs-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].fs-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--fs-line-strong) var(--lo, 42%),
+    var(--fs-accent) var(--lo, 42%),
+    var(--fs-accent) var(--hi, 42%),
+    var(--fs-line-strong) var(--hi, 42%)
+  );
+}
+
+input[type="range"].fs-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--fs-line-strong);
+}
+
+input[type="range"].fs-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 999px;
+  background: var(--fs-surface);
+  border: 2.5px solid var(--fs-accent);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].fs-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--fs-surface);
+  border: 2.5px solid var(--fs-accent);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].fs-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.14);
+}
+
+input[type="range"].fs-slider:active::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Smooth subtle view reveal */
+@keyframes fs-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fs-view-enter {
+  animation: fs-fade-up 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Subtle loading dots for AI assistant */
+@keyframes fs-pulse-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
+  40% { opacity: 1; transform: scale(1); }
+}
+
+.fs-dot-1 { animation: fs-pulse-dot 1.2s infinite ease-in-out; }
+.fs-dot-2 { animation: fs-pulse-dot 1.2s 0.18s infinite ease-in-out; }
+.fs-dot-3 { animation: fs-pulse-dot 1.2s 0.36s infinite ease-in-out; }
+
+/* Dynamic Executive Insight Banner animations */
+@keyframes fs-orb-drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(34px, -18px) scale(1.08); }
+  66% { transform: translate(-22px, 14px) scale(0.95); }
+}
+
+@keyframes fs-orb-drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(-28px, 20px) scale(1.1); }
+  66% { transform: translate(26px, -12px) scale(0.94); }
+}
+
+@keyframes fs-line-flow {
+  from { stroke-dashoffset: 680; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes fs-wave-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes fs-border-sheen {
+  0% { transform: translateX(-120%); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(260%); opacity: 0; }
+}
+
+@keyframes fs-sparkle-float {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.92; }
+  30% { transform: scale(1.2) rotate(16deg); opacity: 1; }
+  65% { transform: scale(0.92) rotate(-8deg); opacity: 0.8; }
+}
+
+.fs-orb-a {
+  animation: fs-orb-drift-a 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fs-orb-b {
+  animation: fs-orb-drift-b 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fs-contour-group {
+  animation: fs-wave-float 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fs-contour-tracer {
+  stroke-dasharray: 120 560;
+  stroke-linecap: round;
+  animation: fs-line-flow 6.5s linear infinite;
+}
+
+.fs-contour-tracer-slow {
+  stroke-dasharray: 95 585;
+  stroke-linecap: round;
+  animation: fs-line-flow 9s linear infinite;
+}
+
+.fs-contour-tracer-delay {
+  stroke-dasharray: 85 595;
+  stroke-linecap: round;
+  animation: fs-line-flow 7.8s linear -3.2s infinite;
+}
+
+.fs-sheen-bar {
+  animation: fs-border-sheen 7.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.fs-sparkle-anim {
+  animation: fs-sparkle-float 2.9s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+/* Dynamic KPI trend arrows & neutral symbols */
+@keyframes fs-trend-up {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  45% { transform: translate(2px, -2px) scale(1.1); }
+  70% { transform: translate(0.5px, -0.5px) scale(1.02); }
+}
+
+@keyframes fs-trend-down {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  45% { transform: translate(2px, 2px) scale(1.1); }
+  70% { transform: translate(0.5px, 0.5px) scale(1.02); }
+}
+
+@keyframes fs-trend-flat {
+  0%, 100% { transform: scaleX(0.86); opacity: 0.72; }
+  50% { transform: scaleX(1.14); opacity: 1; }
+}
+
+@keyframes fs-trend-pop {
+  0% { transform: scale(0.86); opacity: 0.45; }
+  65% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.fs-arrow-up {
+  animation: fs-trend-up 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: transform;
+}
+
+.fs-arrow-down {
+  animation: fs-trend-down 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: transform;
+}
+
+.fs-arrow-flat {
+  animation: fs-trend-flat 2.8s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.fs-trend-pop {
+  animation: fs-trend-pop 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fs-ext-nudge {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(1.5px, -1.5px); }
+}
+
+@keyframes fs-chev-down {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2px); }
+}
+
+@keyframes fs-chev-up {
+  0%, 100% { transform: rotate(180deg) translateY(0); }
+  50% { transform: rotate(180deg) translateY(2px); }
+}
+
+.fs-ext-arrow {
+  animation: fs-ext-nudge 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fs-chevron-down-nudge {
+  animation: fs-chev-down 2.4s ease-in-out infinite;
+}
+
+.fs-chevron-up-nudge {
+  animation: fs-chev-up 2.4s ease-in-out infinite;
+}
+
+/* Mobile sidebar dynamic entrance */
+@keyframes fs-nav-cascade {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.fs-nav-cascade {
+  animation: fs-nav-cascade 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fs-drawer-edge-glow {
+  0% { transform: translateY(-100%); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+
+.fs-drawer-edge {
+  animation: fs-drawer-edge-glow 900ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+/* Dynamic centered AI assistant panel animations */
+@keyframes fs-backdrop-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fs-modal-spring {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fs-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fs-backdrop-fade {
+  animation: fs-backdrop-fade 240ms ease-out both;
+}
+
+.fs-modal-spring {
+  animation: fs-modal-spring 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.fs-msg-in {
+  animation: fs-msg-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Custom scrollbar */
+.fs-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.fs-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.fs-scroll::-webkit-scrollbar-thumb {
+  background: var(--fs-line-strong);
+  border-radius: 999px;
+}
+
+/* Print / PDF layout */
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #0c162c !important;
+    color-scheme: light !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-surface {
+    background: #ffffff !important;
+    border-color: #d4dce8 !important;
+    color: #0c162c !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}
+
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+ .fs-kpi { transition:transform .23s ease, box-shadow .23s ease,border-color .23s ease }
+ .fs-kpi:hover { transform:translateY(-3px);border-color:var(--fs-accent);box-shadow:0 12px 26px -12px #436ed04d, inset 0 2px var(--fs-accent) }
+ .fs-kpi svg {transition:transform .22s}
+ .fs-kpi:hover svg {transform:scale(1.13)}
+}
+@media (prefers-reduced-motion:reduce) { * {transition:none!important;animation:none!important} }
+@font-face{font-family:"Bricolage Grotesque";src:url(./bricolage-grotesque.woff2);font-weight:200 800;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(./jetbrains-mono.woff2);font-weight:100 800;font-display:swap}
