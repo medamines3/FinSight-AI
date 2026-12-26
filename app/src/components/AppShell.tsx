@@ -20,7 +20,8 @@ import {
 } from 'react';
 
 
-import { Menu, Moon, Sun, Sparkles, FileSpreadsheet } from 'lucide-react';
+import { Menu, Moon, Sun, FileSpreadsheet } from 'lucide-react';
+import { AiLogo } from '@/components/AiLogo';
 import {
   BASE_2026,
   DEFAULT_RATES,
@@ -579,82 +580,152 @@ export function AppShell({ children,pathname }: { children: ReactNode; pathname:
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Balanced 3-zone top bar with centered primary analyst actions */}
-        <header className="no-print sticky top-0 z-20 h-16 px-4 sm:px-6 lg:px-8 grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-[var(--fs-line)] bg-[var(--fs-surface)]/95 backdrop-blur-sm shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label={tr("Menü öffnen")}
-              aria-expanded={mobileMenuOpen}
-              className="lg:hidden p-2 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[var(--fs-ink-2)] hover:text-[var(--fs-accent)] hover:border-[var(--fs-accent)] active:scale-95 transition-all duration-200 cursor-pointer shrink-0"
-            >
-              <Menu
-                className={[
-                  'w-4 h-4 transition-transform duration-300',
-                  mobileMenuOpen ? 'rotate-90 scale-95' : '',
-                ].join(' ')}
-              />
-            </button>
+        {/* Responsive header: clean 2-row native bar on mobile (<md), balanced 3-zone bar on md+ */}
+        <header className="no-print sticky top-0 z-30 flex flex-col md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:h-16 md:px-6 lg:px-8 md:gap-3 border-b border-[var(--fs-line)] bg-[var(--fs-surface)]/95 backdrop-blur-sm shrink-0">
+          {/* Mobile Row 1 / Desktop Zone 1: Menu + Brand (mobile) or Page Title (md+) */}
+          <div className="flex items-center justify-between md:justify-start gap-2 min-w-0 h-14 px-3 sm:px-4 md:h-auto md:px-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label={tr("Menü öffnen")}
+                aria-expanded={mobileMenuOpen}
+                className="lg:hidden w-9 h-9 grid place-items-center rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[var(--fs-ink-2)] hover:text-[var(--fs-accent)] hover:border-[var(--fs-accent)] active:scale-95 transition-all duration-200 cursor-pointer shrink-0"
+              >
+                <Menu
+                  className={[
+                    'w-4 h-4 transition-transform duration-300',
+                    mobileMenuOpen ? 'rotate-90 scale-95' : '',
+                  ].join(' ')}
+                />
+              </button>
 
-            <div className="hidden md:flex items-center gap-2 min-w-0 text-[13.5px]">
-              <span className="font-display font-semibold text-[var(--fs-ink)] truncate">
-                {currentNavLabelText}
-              </span>
-              {activePage !== 'research' && activePage !== 'market' && (
-                <>
-                  <span className="hidden xl:inline text-[var(--fs-ink-3)]" aria-hidden="true">·</span>
-                  <span className="hidden xl:inline text-[var(--fs-ink-3)] whitespace-nowrap">
-                    {scenarioLabel}
-                  </span>
-                </>
-              )}
+              {/* Compact FinSight brand on mobile for clear top-bar identity */}
+              <a
+                href="#/"
+                className="flex md:hidden items-center gap-2 min-w-0"
+                title="FinSight AI"
+              >
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 64 64"
+                  aria-hidden="true"
+                  className="shrink-0 rounded-[6px] ring-1 ring-[var(--fs-line)]"
+                >
+                  <rect width="64" height="64" rx="15" fill="#ffffff" />
+                  <path d="M14 48V34l9-5v19Z" fill="#0b1426" />
+                  <path d="M27 48V25l9-5v28Z" fill="#2748b8" />
+                  <path d="M40 48V16l9-5v37Z" fill="#0d9488" />
+                </svg>
+                <span className="font-display font-bold text-[14.5px] tracking-tight text-[var(--fs-ink)] truncate">
+                  FinSight AI
+                </span>
+              </a>
+
+              {/* Page title + scenario on md+ */}
+              <div className="hidden md:flex items-center gap-2 min-w-0 text-[13.5px]">
+                <span className="font-display font-semibold text-[var(--fs-ink)] truncate">
+                  {currentNavLabelText}
+                </span>
+                {activePage !== 'research' && activePage !== 'market' && (
+                  <>
+                    <span className="hidden xl:inline text-[var(--fs-ink-3)]" aria-hidden="true">·</span>
+                    <span className="hidden xl:inline text-[var(--fs-ink-3)] whitespace-nowrap">
+                      {scenarioLabel}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Mobile right utilities (aligned strictly to h-9 with Menu) */}
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              <div
+                role="group"
+                aria-label={tr('Sprache', 'Language')}
+                className="flex items-center h-9 p-0.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[11.5px] font-semibold"
+              >
+                {(['de', 'en'] as const).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLang(code)}
+                    aria-pressed={lang === code}
+                    title={code === 'de' ? 'Deutsch' : 'English'}
+                    aria-label={code === 'de' ? 'Deutsch' : 'English'}
+                    className={[
+                      'px-2 h-full rounded-[6px] uppercase tracking-wide transition-colors cursor-pointer',
+                      lang === code
+                        ? 'bg-[var(--fs-accent)] text-white dark:text-[#070d1c]'
+                        : 'text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)]',
+                    ].join(' ')}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setDarkMode((v) => !v)}
+                aria-label={darkMode ? tr('Helles Design aktivieren') : tr('Dunkles Design aktivieren')}
+                title={darkMode ? tr('Helles Design') : tr('Dunkles Design')}
+                className="w-9 h-9 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] grid place-items-center text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:border-[var(--fs-line-strong)] transition-colors cursor-pointer shrink-0"
+              >
+                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
             </div>
           </div>
 
-          {/* Centered primary analyst command bar: KI-Assistent + Excel import */}
-          <div className="flex items-center justify-center gap-1.5 p-1 rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)]/80">
-            <button
-              type="button"
-              onClick={() => {
-                if (activePage === 'research' || activePage === 'market') {
-                  setAssistantMode('research');
-                }
-                setAssistantOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 fs-sparkle-anim" />
-              <span>{tr("KI-Assistent")}</span>
-            </button>
+          {/* Mobile Row 2 / Desktop Zone 2: Primary analyst actions */}
+          <div className="px-3 sm:px-4 pb-2.5 pt-2 border-t border-[var(--fs-line)]/70 bg-[var(--fs-surface-2)]/35 md:border-t-0 md:bg-transparent md:p-0">
+            <div className="grid grid-cols-2 gap-2 md:flex md:items-center md:justify-center md:gap-1.5 md:p-1 md:rounded-xl md:border md:border-[var(--fs-line-strong)] md:bg-[var(--fs-surface-2)]/80">
+              <button
+                type="button"
+                onClick={() => {
+                  if (activePage === 'research' || activePage === 'market') {
+                    setAssistantMode('research');
+                  }
+                  setAssistantOpen(true);
+                }}
+                className="inline-flex items-center justify-center gap-2 h-9 md:h-auto px-3 md:px-4 md:py-1.5 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-semibold hover:opacity-90 active:scale-[0.99] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <AiLogo className="w-[17px] h-[17px] shrink-0" />
+                <span className="truncate">{tr("KI-Assistent")}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setImportEverOpened(true);
-                setImportOpen(true);
-              }}
-              title={tr("Finanzdaten aus Excel oder CSV importieren")}
-              aria-label={tr("Excel importieren")}
-              className={[
-                'inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
-                importFileName
-                  ? 'bg-[var(--fs-pos-soft)] text-[var(--fs-pos)]'
-                  : 'text-[var(--fs-ink)] hover:bg-[var(--fs-surface)]',
-              ].join(' ')}
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">
-                {importFileName ? tr('Excel aktiv') : tr('Excel importieren')}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setImportEverOpened(true);
+                  setImportOpen(true);
+                }}
+                title={tr("Finanzdaten aus Excel oder CSV importieren")}
+                aria-label={tr("Excel importieren")}
+                className={[
+                  'inline-flex items-center justify-center gap-1.5 h-9 md:h-auto px-3 md:px-3.5 md:py-1.5 rounded-lg border border-[var(--fs-line)] md:border-0 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
+                  importFileName
+                    ? 'bg-[var(--fs-pos-soft)] text-[var(--fs-pos)] border-[var(--fs-pos)]/30'
+                    : 'bg-[var(--fs-surface)] md:bg-transparent text-[var(--fs-ink)] hover:bg-[var(--fs-surface)]',
+                ].join(' ')}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                <span className="min-[390px]:hidden truncate">
+                  {importFileName ? tr('Excel aktiv') : 'Excel'}
+                </span>
+                <span className="hidden min-[390px]:inline truncate">
+                  {importFileName ? tr('Excel aktiv') : tr('Excel importieren')}
+                </span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 shrink-0">
+          {/* Desktop Zone 3: Language + Theme utilities */}
+          <div className="hidden md:flex items-center justify-end gap-2 shrink-0">
             <div
               role="group"
               aria-label={tr('Sprache', 'Language')}
-              className="flex items-center p-0.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[12px] font-semibold"
+              className="flex items-center h-9 p-0.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[12px] font-semibold"
             >
               {(['de', 'en'] as const).map((code) => (
                 <button
@@ -665,7 +736,7 @@ export function AppShell({ children,pathname }: { children: ReactNode; pathname:
                   title={code === 'de' ? 'Deutsch' : 'English'}
                   aria-label={code === 'de' ? 'Deutsch' : 'English'}
                   className={[
-                    'px-2 h-7 rounded-md uppercase tracking-wide transition-colors cursor-pointer',
+                    'px-2 h-full rounded-[6px] uppercase tracking-wide transition-colors cursor-pointer',
                     lang === code
                       ? 'bg-[var(--fs-accent)] text-white dark:text-[#070d1c]'
                       : 'text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)]',
@@ -680,7 +751,7 @@ export function AppShell({ children,pathname }: { children: ReactNode; pathname:
               onClick={() => setDarkMode((v) => !v)}
               aria-label={darkMode ? tr('Helles Design aktivieren') : tr('Dunkles Design aktivieren')}
               title={darkMode ? tr('Helles Design') : tr('Dunkles Design')}
-              className="w-9 h-9 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] grid place-items-center text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:border-[var(--fs-line-strong)] transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] grid place-items-center text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:border-[var(--fs-line-strong)] transition-colors cursor-pointer shrink-0"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -730,7 +801,6 @@ export function AppShell({ children,pathname }: { children: ReactNode; pathname:
       {importEverOpened && (
         <Suspense fallback={null}>
           <ExcelImportModal
-            key={String(importOpen)}
             open={importOpen}
             onClose={() => setImportOpen(false)}
             currentBase={baseValues}

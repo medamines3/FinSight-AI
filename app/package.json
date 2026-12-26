@@ -1,11 +1,13 @@
 {
   "name": "finsight-ui",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 3000",
     "build": "vite build",
-    "build:public": "vite build --mode public --outDir dist-public"
+    "build:public": "vite build --mode public --outDir dist-public",
+    "preview": "vite preview --host 127.0.0.1 --port 3000"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.0",

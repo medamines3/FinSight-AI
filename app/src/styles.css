@@ -444,6 +444,7 @@ input[type="range"].fs-slider:active::-webkit-slider-thumb {
   --fs-ai-ring-a: #6ee7c8;
   --fs-ai-ring-b: #a99cf7;
   --fs-ai-ring-c: #7f9cff;
+  isolation: isolate;
   box-shadow: 0 12px 40px -20px color-mix(in oklab, var(--fs-accent) 55%, transparent);
   animation: fs-ai-glow 6s ease-in-out infinite;
 }
@@ -451,7 +452,7 @@ input[type="range"].fs-slider:active::-webkit-slider-thumb {
 .fs-ai-ring {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: 10;
   border-radius: inherit;
   padding: 1.5px;
   pointer-events: none;
@@ -476,6 +477,50 @@ input[type="range"].fs-slider:active::-webkit-slider-thumb {
   animation: fs-sparkle-float 2.9s ease-in-out infinite;
   transform-origin: center;
   will-change: transform, opacity;
+}
+
+/* Minimalist AI prism logo motion */
+@keyframes fs-ai-orbit-flow {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes fs-ai-core-breathe {
+  0%, 100% { transform: scale(0.95) rotate(0deg); }
+  50% { transform: scale(1.04) rotate(4deg); }
+}
+
+@keyframes fs-ai-sat-twinkle {
+  0%, 100% { transform: scale(0.75); opacity: 0.45; }
+  50% { transform: scale(1.22); opacity: 1; }
+}
+
+.fs-ai-orbit-trace {
+  stroke-dasharray: 14 34;
+  animation: fs-ai-orbit-flow 3.4s linear infinite;
+}
+
+.fs-ai-core {
+  transform-origin: 12px 12px;
+  animation: fs-ai-core-breathe 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fs-ai-sat {
+  transform-origin: 19.2px 5.1px;
+  animation: fs-ai-sat-twinkle 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+button:hover .fs-ai-logo .fs-ai-orbit-trace,
+.group:hover .fs-ai-logo .fs-ai-orbit-trace {
+  animation-duration: 1.5s;
+}
+
+button:hover .fs-ai-logo .fs-ai-core,
+.group:hover .fs-ai-logo .fs-ai-core {
+  transform: scale(1.08) rotate(8deg);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Dynamic KPI trend arrows & neutral symbols */
@@ -566,14 +611,38 @@ input[type="range"].fs-slider:active::-webkit-slider-thumb {
   animation: fs-nav-cascade 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes fs-nav-cascade-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+.fs-nav-cascade-out {
+  animation: fs-nav-cascade-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
 @keyframes fs-drawer-edge-glow {
   0% { transform: translateY(-100%); opacity: 0; }
   30% { opacity: 1; }
   100% { transform: translateY(100%); opacity: 0; }
 }
 
+@keyframes fs-drawer-edge-glow-out {
+  0% { transform: translateY(80%); opacity: 0.85; }
+  100% { transform: translateY(-110%); opacity: 0; }
+}
+
 .fs-drawer-edge {
   animation: fs-drawer-edge-glow 900ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.fs-drawer-edge-out {
+  animation: fs-drawer-edge-glow-out 340ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 /* Dynamic centered AI assistant panel animations */
@@ -608,8 +677,33 @@ input[type="range"].fs-slider:active::-webkit-slider-thumb {
   animation: fs-backdrop-fade 240ms ease-out both;
 }
 
+@keyframes fs-backdrop-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.fs-backdrop-fade-out {
+  animation: fs-backdrop-fade-out 210ms ease-in both;
+}
+
 .fs-modal-spring {
   animation: fs-modal-spring 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes fs-modal-exit {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
+.fs-modal-exit {
+  animation: fs-modal-exit 210ms cubic-bezier(0.4, 0, 1, 1) both;
   will-change: transform, opacity;
 }
 
@@ -749,3 +843,20 @@ input[type="range"].fs-slider:active::-webkit-slider-thumb {
 .fs-btn-lift:active:not(:disabled) {
   transform: translateY(0);
 }
+
+/* Recharts dark/light readability & crisp click-to-pin visuals */
+.recharts-default-tooltip .recharts-tooltip-label {
+  color: var(--fs-ink);
+  font-weight: 600;
+}
+.recharts-default-tooltip .recharts-tooltip-item,
+.recharts-default-tooltip .recharts-tooltip-item-name,
+.recharts-default-tooltip .recharts-tooltip-item-value,
+.recharts-default-tooltip .recharts-tooltip-item-separator {
+  color: var(--fs-ink-2) !important;
+}
+.recharts-wrapper:focus,
+.recharts-wrapper *:focus {
+  outline: none;
+}
+

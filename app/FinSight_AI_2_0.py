@@ -151,6 +151,52 @@ def forward(host, path, auth, payload):
         conn.close()
 
 
+import urllib.request
+
+# Only these publisher endpoints can be contacted. No redirects or user credentials.
+FEED_URLS = frozenset([
+    "https://www.tagesschau.de/wirtschaft/konjunktur/index~rss2.xml",
+    "https://www.tagesschau.de/wirtschaft/unternehmen/index~rss2.xml",
+    "https://www.tagesschau.de/wirtschaft/finanzen/index~rss2.xml",
+    "https://www.tagesschau.de/wirtschaft/index~rss2.xml",
+    "https://newsfeed.zeit.de/wirtschaft/index",
+    "https://www.n-tv.de/wirtschaft/rss",
+    "https://www.faz.net/rss/aktuell/wirtschaft/",
+    "https://www.handelsblatt.com/contentexport/feed/wirtschaft",
+    "https://de.investing.com/rss/news_11.rss",
+    "https://rss.dw.com/xml/rss-de-eco",
+    "https://www.investing.com/rss/news_95.rss",
+    "https://rss.dw.com/xml/rss-en-bus",
+    "https://www.ecb.europa.eu/rss/press.html",
+    "https://www.ecb.europa.eu/rss/statpress.html",
+    "https://oilprice.com/rss/main",
+    "https://www.cnbc.com/id/19836768/device/rss/rss.html",
+    "https://feeds.bbci.co.uk/news/business/rss.xml",
+    "https://www.investing.com/rss/news_25.rss"
+])
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def read_feed(url):
+    if not isinstance(url, str) or url not in FEED_URLS:
+        return 400, b""
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "FinSight-AI-Reader/1.0",
+        "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml",
+    })
+    try:
+        with urllib.request.build_opener(NoRedirect).open(req, timeout=7) as response:
+            raw = response.read(2_000_001)
+            if len(raw) > 2_000_000 or not any(tag in raw[:4096].lower() for tag in (b"<rss", b"<feed", b"<rdf:rdf")):
+                return 502, b""
+            return 200, raw
+    except (OSError, http.client.HTTPException):
+        return 502, b""
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -221,7 +267,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if (
-            self.path not in ("/chat", "/forget")
+            self.path not in ("/chat", "/forget", "/market-feed")
             or self.headers.get("Host") != self.server.address
             or self.headers.get("Origin") != "http://" + self.server.address
             or self.headers.get("X-Session") != TOKEN
@@ -240,6 +286,11 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 32768:
                 return self.reply(413)
             payload = json.loads(self.rfile.read(length))
+            if self.path == "/market-feed":
+                if not isinstance(payload, dict) or set(payload) != {"feed"}:
+                    return self.reply(400)
+                status, raw = read_feed(payload["feed"])
+                return self.reply(status, raw, "text/plain; charset=utf-8")
             if not (
                 isinstance(payload, dict)
                 and set(payload) == {"chatInput", "sessionId", "action"}

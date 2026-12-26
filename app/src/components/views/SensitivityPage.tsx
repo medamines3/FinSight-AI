@@ -36,6 +36,7 @@ import {
 } from '@/lib/finance';
 import { ScenarioSwitch } from '@/components/ScenarioSwitch';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { useChartFocus } from '@/hooks/useChartFocus';
 
 interface SensitivityPageProps {
   selectedScenario: ScenarioIndex;
@@ -56,8 +57,8 @@ export function SensitivityPage({
   const [driverIdx, setDriverIdx] = useState(3); // Energie (original default)
   const [shiftPp, setShiftPp] = useState(10);    // +10 Pp. (original default)
   const [tornadoShock, setTornadoShock] = useState<1 | 5 | 10>(10);
-  const [activeTornadoKind, setActiveTornadoKind] = useState<'negative' | 'positive' | null>(null);
-  const [activeBreakLine, setActiveBreakLine] = useState<'revenue' | 'cost' | 'ebitda' | null>(null);
+  const tornadoFocus = useChartFocus<'negative' | 'positive'>();
+  const breakFocus = useChartFocus<'revenue' | 'cost' | 'ebitda'>();
 
   const custom = isCustomRates(rates, selectedScenario);
   const plan = calc(rates, baseValues);
@@ -107,7 +108,12 @@ export function SensitivityPage({
             {custom ? ' (angepasst)' : ''}
           </p>
         </div>
-        <ScenarioSwitch selected={selectedScenario} onSelect={onSelectScenario} compact />
+        <ScenarioSwitch
+          selected={selectedScenario}
+          onSelect={onSelectScenario}
+          fullWidth
+          className="md:w-[332px] shrink-0"
+        />
       </div>
 
       {/* Single-driver shock simulator + Stress summary */}
@@ -288,17 +294,17 @@ export function SensitivityPage({
 
       {/* Tornado Chart */}
       <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+          <div className="min-w-0">
             <h2 className="text-[16px] font-semibold">{tr("Tornado-Diagramm")}</h2>
             <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
               {tr("EBITDA-Spannweite bei symmetrischer Abweichung jeder Position um ±")}{tornadoShock} {tr("Prozentpunkte")}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between lg:justify-end gap-2.5 sm:gap-3 w-full lg:w-auto lg:flex-1">
             <div
-              className="flex items-center gap-2 text-[12px] text-[var(--fs-ink-2)]"
-              onMouseLeave={() => setActiveTornadoKind(null)}
+              className="flex flex-wrap items-center gap-2 sm:gap-2.5 text-[12px] text-[var(--fs-ink-2)] shrink-0"
+              onMouseLeave={tornadoFocus.clearHover}
             >
               {(
                 [
@@ -306,28 +312,34 @@ export function SensitivityPage({
                   { key: 'positive', label: tr('Positiver Effekt'), colorVar: 'var(--fs-chart-up)' },
                 ] as const
               ).map((leg) => {
-                const isActive = activeTornadoKind === leg.key;
-                const isDimmed = activeTornadoKind !== null && !isActive;
+                const isActive = tornadoFocus.isActive(leg.key);
+                const isPinned = tornadoFocus.isPinned(leg.key);
+                const isDimmed = tornadoFocus.isDimmed(leg.key);
                 return (
                   <button
                     key={leg.key}
                     type="button"
-                    onMouseEnter={() => setActiveTornadoKind(leg.key)}
-                    onMouseLeave={() => setActiveTornadoKind(null)}
-                    onFocus={() => setActiveTornadoKind(leg.key)}
-                    onBlur={() => setActiveTornadoKind(null)}
+                    aria-pressed={isPinned}
+                    title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                    onClick={() => tornadoFocus.toggle(leg.key)}
+                    onMouseEnter={() => tornadoFocus.setHovered(leg.key)}
+                    onMouseLeave={tornadoFocus.clearHover}
+                    onFocus={() => tornadoFocus.setHovered(leg.key)}
+                    onBlur={tornadoFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-1 rounded-md cursor-pointer transition-all duration-200',
-                      isActive
+                      'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition-all duration-200',
+                      isPinned
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        : isActive
                         ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
                         : isDimmed
-                        ? 'opacity-40'
-                        : 'hover:text-[var(--fs-ink)]',
+                        ? 'opacity-40 hover:opacity-75'
+                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
                       className={[
-                        'w-2.5 h-2.5 rounded-[2px] transition-transform duration-200',
+                        'w-2.5 h-2.5 rounded-[2px] transition-transform duration-200 shrink-0',
                         isActive ? 'scale-125' : '',
                       ].join(' ')}
                       style={{ backgroundColor: leg.colorVar }}
@@ -338,7 +350,7 @@ export function SensitivityPage({
               })}
             </div>
 
-            <div className="inline-flex items-center p-1 rounded-lg bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5">
+            <div className="grid grid-cols-3 items-stretch h-10 w-full sm:w-[270px] lg:w-[288px] p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 shrink-0">
               {([1, 5, 10] as const).map((s) => (
                 <button
                   key={s}
@@ -346,10 +358,10 @@ export function SensitivityPage({
                   aria-pressed={tornadoShock === s}
                   onClick={() => setTornadoShock(s)}
                   className={[
-                    'px-3 py-1 rounded-md text-[12px] font-mono-num font-medium cursor-pointer transition-colors',
+                    'flex items-center justify-center h-full px-2 rounded-lg text-[12.5px] font-mono-num font-medium whitespace-nowrap cursor-pointer transition-all duration-200',
                     tornadoShock === s
-                      ? 'bg-[var(--fs-accent)] text-white dark:text-[#070d1c]'
-                      : 'text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)]',
+                      ? 'bg-[var(--fs-accent)] text-white dark:text-[#070d1c] shadow-sm'
+                      : 'text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:bg-[var(--fs-surface)]/70',
                   ].join(' ')}
                 >
                   ±{s} {tr("Pp.")}
@@ -411,14 +423,15 @@ export function SensitivityPage({
                 dataKey="negative"
                 stackId="t"
                 fill="var(--fs-chart-down)"
-                fillOpacity={activeTornadoKind === null || activeTornadoKind === 'negative' ? 1 : 0.18}
+                fillOpacity={tornadoFocus.isDimmed('negative') ? 0.18 : 1}
                 radius={[4, 0, 0, 4]}
                 barSize={24}
-                onMouseEnter={() => setActiveTornadoKind('negative')}
-                onMouseLeave={() => setActiveTornadoKind(null)}
+                onClick={() => tornadoFocus.toggle('negative')}
+                onMouseEnter={() => tornadoFocus.setHovered('negative')}
+                onMouseLeave={tornadoFocus.clearHover}
                 style={{
                   transition: 'fill-opacity 220ms ease, filter 220ms ease',
-                  filter: activeTornadoKind === 'negative' ? 'brightness(1.12) saturate(1.22)' : 'none',
+                  filter: tornadoFocus.isActive('negative') ? 'brightness(1.12) saturate(1.22)' : 'none',
                   cursor: 'pointer',
                 }}
               />
@@ -426,14 +439,15 @@ export function SensitivityPage({
                 dataKey="positive"
                 stackId="t"
                 fill="var(--fs-chart-up)"
-                fillOpacity={activeTornadoKind === null || activeTornadoKind === 'positive' ? 1 : 0.18}
+                fillOpacity={tornadoFocus.isDimmed('positive') ? 0.18 : 1}
                 radius={[0, 4, 4, 0]}
                 barSize={24}
-                onMouseEnter={() => setActiveTornadoKind('positive')}
-                onMouseLeave={() => setActiveTornadoKind(null)}
+                onClick={() => tornadoFocus.toggle('positive')}
+                onMouseEnter={() => tornadoFocus.setHovered('positive')}
+                onMouseLeave={tornadoFocus.clearHover}
                 style={{
                   transition: 'fill-opacity 220ms ease, filter 220ms ease',
-                  filter: activeTornadoKind === 'positive' ? 'brightness(1.12) saturate(1.22)' : 'none',
+                  filter: tornadoFocus.isActive('positive') ? 'brightness(1.12) saturate(1.22)' : 'none',
                   cursor: 'pointer',
                 }}
               />
@@ -517,7 +531,7 @@ export function SensitivityPage({
             </div>
             <div
               className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
-              onMouseLeave={() => setActiveBreakLine(null)}
+              onMouseLeave={breakFocus.clearHover}
             >
               {(
                 [
@@ -526,23 +540,29 @@ export function SensitivityPage({
                   { key: 'ebitda', label: 'EBITDA', colorVar: 'var(--fs-chart-up)' },
                 ] as const
               ).map((leg) => {
-                const isActive = activeBreakLine === leg.key;
-                const isDimmed = activeBreakLine !== null && !isActive;
+                const isActive = breakFocus.isActive(leg.key);
+                const isPinned = breakFocus.isPinned(leg.key);
+                const isDimmed = breakFocus.isDimmed(leg.key);
                 return (
                   <button
                     key={leg.key}
                     type="button"
-                    onMouseEnter={() => setActiveBreakLine(leg.key)}
-                    onMouseLeave={() => setActiveBreakLine(null)}
-                    onFocus={() => setActiveBreakLine(leg.key)}
-                    onBlur={() => setActiveBreakLine(null)}
+                    aria-pressed={isPinned}
+                    title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                    onClick={() => breakFocus.toggle(leg.key)}
+                    onMouseEnter={() => breakFocus.setHovered(leg.key)}
+                    onMouseLeave={breakFocus.clearHover}
+                    onFocus={() => breakFocus.setHovered(leg.key)}
+                    onBlur={breakFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer transition-all duration-200',
-                      isActive
+                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      isPinned
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        : isActive
                         ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
                         : isDimmed
-                        ? 'opacity-40'
-                        : 'hover:text-[var(--fs-ink)]',
+                        ? 'opacity-40 hover:opacity-75'
+                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
@@ -597,6 +617,8 @@ export function SensitivityPage({
                     fontSize: '12px',
                     color: 'var(--fs-ink)',
                   }}
+                  labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
+                  itemStyle={{ color: 'var(--fs-ink-2)' }}
                   labelFormatter={(l) => `${tr('Umsatz')}: ${money(Number(l))}`}
                   formatter={(v: unknown, name: unknown) => [money(Number(v)), String(name)]}
                 />
@@ -611,31 +633,37 @@ export function SensitivityPage({
                   dataKey="revenue"
                   name={tr("Umsatzlinie")}
                   stroke="var(--fs-chart-total)"
-                  strokeWidth={activeBreakLine === 'revenue' ? 3.5 : 2.2}
-                  strokeOpacity={activeBreakLine === null || activeBreakLine === 'revenue' ? 1 : 0.18}
+                  strokeWidth={breakFocus.isActive('revenue') ? 3.5 : 2.2}
+                  strokeOpacity={breakFocus.isDimmed('revenue') ? 0.18 : 1}
                   dot={false}
-                  style={{ transition: 'stroke-opacity 220ms ease, stroke-width 220ms ease' }}
+                  activeDot={{ r: 5, cursor: 'pointer', onClick: () => breakFocus.toggle('revenue') }}
+                  onClick={() => breakFocus.toggle('revenue')}
+                  style={{ transition: 'stroke-opacity 220ms ease, stroke-width 220ms ease', cursor: 'pointer' }}
                 />
                 <Line
                   type="monotone"
                   dataKey="cost"
                   name={tr("Plankosten (konstant)")}
                   stroke="var(--fs-chart-down)"
-                  strokeWidth={activeBreakLine === 'cost' ? 3.2 : 2}
-                  strokeOpacity={activeBreakLine === null || activeBreakLine === 'cost' ? 1 : 0.18}
+                  strokeWidth={breakFocus.isActive('cost') ? 3.2 : 2}
+                  strokeOpacity={breakFocus.isDimmed('cost') ? 0.18 : 1}
                   strokeDasharray="5 4"
                   dot={false}
-                  style={{ transition: 'stroke-opacity 220ms ease, stroke-width 220ms ease' }}
+                  activeDot={{ r: 5, cursor: 'pointer', onClick: () => breakFocus.toggle('cost') }}
+                  onClick={() => breakFocus.toggle('cost')}
+                  style={{ transition: 'stroke-opacity 220ms ease, stroke-width 220ms ease', cursor: 'pointer' }}
                 />
                 <Line
                   type="monotone"
                   dataKey="ebitda"
                   name={tr("Resultierendes EBITDA")}
                   stroke="var(--fs-chart-up)"
-                  strokeWidth={activeBreakLine === 'ebitda' ? 3.5 : 2}
-                  strokeOpacity={activeBreakLine === null || activeBreakLine === 'ebitda' ? 1 : 0.18}
+                  strokeWidth={breakFocus.isActive('ebitda') ? 3.5 : 2}
+                  strokeOpacity={breakFocus.isDimmed('ebitda') ? 0.18 : 1}
                   dot={false}
-                  style={{ transition: 'stroke-opacity 220ms ease, stroke-width 220ms ease' }}
+                  activeDot={{ r: 5, cursor: 'pointer', onClick: () => breakFocus.toggle('ebitda') }}
+                  onClick={() => breakFocus.toggle('ebitda')}
+                  style={{ transition: 'stroke-opacity 220ms ease, stroke-width 220ms ease', cursor: 'pointer' }}
                 />
               </ComposedChart>
             </ResponsiveContainer>

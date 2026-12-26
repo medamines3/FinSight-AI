@@ -32,6 +32,7 @@ import {
 import { ScenarioSwitch } from '@/components/ScenarioSwitch';
 import { AssumptionSliders } from '@/components/AssumptionSliders';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { useChartFocus } from '@/hooks/useChartFocus';
 
 interface ScenariosPageProps {
   selectedScenario: ScenarioIndex;
@@ -59,7 +60,7 @@ export function ScenariosPage({
   importFileName,
 }: ScenariosPageProps) {
   const [questionIdx, setQuestionIdx] = useState(0);
-  const [hoveredScenario, setHoveredScenario] = useState<string | null>(null);
+  const scenarioFocus = useChartFocus<string>();
 
   const custom = isCustomRates(rates, selectedScenario);
   const prior = calcPrior(baseValues);
@@ -123,7 +124,12 @@ export function ScenariosPage({
             {importFileName ? `${tr('Importiert:')} ${importFileName}` : baseValues.every(v => v === 0) ? tr('Keine Daten') : tr('Demonstrationsdaten 2027')}
           </p>
         </div>
-        <ScenarioSwitch selected={selectedScenario} onSelect={onSelectScenario} compact />
+        <ScenarioSwitch
+          selected={selectedScenario}
+          onSelect={onSelectScenario}
+          fullWidth
+          className="md:w-[332px] shrink-0"
+        />
       </div>
 
       {/* 3 selectable scenario summary cards */}
@@ -153,8 +159,8 @@ export function ScenariosPage({
               type="button"
               aria-pressed={isSelected}
               onClick={() => onSelectScenario(idx as ScenarioIndex)}
-              onMouseEnter={() => setHoveredScenario(title)}
-              onMouseLeave={() => setHoveredScenario(null)}
+              onMouseEnter={() => scenarioFocus.setHovered(title)}
+              onMouseLeave={scenarioFocus.clearHover}
               className={[
                 'group text-left rounded-xl p-5 border transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 cursor-pointer',
                 isSelected
@@ -250,11 +256,12 @@ export function ScenariosPage({
               </div>
               <div
                 className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
-                onMouseLeave={() => setHoveredScenario(null)}
+                onMouseLeave={scenarioFocus.clearHover}
               >
                 {barData.map((b, idx) => {
-                  const isActive = hoveredScenario === b.name;
-                  const isDimmed = hoveredScenario !== null && !isActive;
+                  const isActive = scenarioFocus.isActive(b.name);
+                  const isPinned = scenarioFocus.isPinned(b.name);
+                  const isDimmed = scenarioFocus.isDimmed(b.name);
                   const swatchColor =
                     b.EBITDA < 0
                       ? 'var(--fs-chart-down)'
@@ -265,17 +272,22 @@ export function ScenariosPage({
                     <button
                       key={b.name}
                       type="button"
-                      onMouseEnter={() => setHoveredScenario(b.name)}
-                      onMouseLeave={() => setHoveredScenario(null)}
-                      onFocus={() => setHoveredScenario(b.name)}
-                      onBlur={() => setHoveredScenario(null)}
+                      aria-pressed={isPinned}
+                      title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                      onClick={() => scenarioFocus.toggle(b.name)}
+                      onMouseEnter={() => scenarioFocus.setHovered(b.name)}
+                      onMouseLeave={scenarioFocus.clearHover}
+                      onFocus={() => scenarioFocus.setHovered(b.name)}
+                      onBlur={scenarioFocus.clearHover}
                       className={[
-                        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer transition-all duration-200',
-                        isActive
+                        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                        isPinned
+                          ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                          : isActive
                           ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
                           : isDimmed
-                          ? 'opacity-40'
-                          : 'hover:text-[var(--fs-ink)]',
+                          ? 'opacity-40 hover:opacity-75'
+                          : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
                       ].join(' ')}
                     >
                       <span
@@ -315,17 +327,19 @@ export function ScenariosPage({
                       fontSize: '12.5px',
                       color: 'var(--fs-ink)',
                     }}
+                    labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
+                    itemStyle={{ color: 'var(--fs-ink-2)' }}
                     formatter={(val: unknown) => [money(Number(val)), 'EBITDA']}
                   />
                   <Bar
                     dataKey="EBITDA"
                     radius={[5, 5, 0, 0]}
                     maxBarSize={52}
-                    onMouseLeave={() => setHoveredScenario(null)}
+                    onMouseLeave={scenarioFocus.clearHover}
                   >
                     {barData.map((entry, idx) => {
-                      const isMatch = hoveredScenario === null || hoveredScenario === entry.name;
-                      const isHighlighted = hoveredScenario === entry.name;
+                      const isMatch = !scenarioFocus.isDimmed(entry.name);
+                      const isHighlighted = scenarioFocus.isActive(entry.name);
                       return (
                         <Cell
                           key={idx}
@@ -337,7 +351,8 @@ export function ScenariosPage({
                               : 'var(--fs-chart-total)'
                           }
                           fillOpacity={isMatch ? 1 : 0.2}
-                          onMouseEnter={() => setHoveredScenario(entry.name)}
+                          onClick={() => scenarioFocus.toggle(entry.name)}
+                          onMouseEnter={() => scenarioFocus.setHovered(entry.name)}
                           style={{
                             transition: 'fill-opacity 220ms ease, filter 220ms ease',
                             filter: isHighlighted ? 'brightness(1.12) saturate(1.22)' : 'none',
@@ -386,23 +401,26 @@ export function ScenariosPage({
                       fontSize: '12.5px',
                       color: 'var(--fs-ink)',
                     }}
+                    labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
+                    itemStyle={{ color: 'var(--fs-ink-2)' }}
                     formatter={(val: unknown) => [pct(Number(val)), tr('EBITDA-Marge')]}
                   />
                   <Bar
                     dataKey="Marge"
                     radius={[5, 5, 0, 0]}
                     maxBarSize={48}
-                    onMouseLeave={() => setHoveredScenario(null)}
+                    onMouseLeave={scenarioFocus.clearHover}
                   >
                     {barData.map((entry, idx) => {
-                      const isMatch = hoveredScenario === null || hoveredScenario === entry.name;
-                      const isHighlighted = hoveredScenario === entry.name;
+                      const isMatch = !scenarioFocus.isDimmed(entry.name);
+                      const isHighlighted = scenarioFocus.isActive(entry.name);
                       return (
                         <Cell
                           key={idx}
                           fill="var(--fs-lavender)"
                           fillOpacity={isMatch ? 1 : 0.2}
-                          onMouseEnter={() => setHoveredScenario(entry.name)}
+                          onClick={() => scenarioFocus.toggle(entry.name)}
+                          onMouseEnter={() => scenarioFocus.setHovered(entry.name)}
                           style={{
                             transition: 'fill-opacity 220ms ease, filter 220ms ease',
                             filter: isHighlighted ? 'brightness(1.14) saturate(1.24)' : 'none',

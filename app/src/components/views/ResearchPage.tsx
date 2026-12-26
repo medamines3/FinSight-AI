@@ -17,10 +17,10 @@ import {
   Check,
   ExternalLink,
   AlertCircle,
-  Sparkles,
   Plus,
   Trash2,
 } from 'lucide-react';
+import { AiLogo } from '@/components/AiLogo';
 import { extractSources, type ResearchPayload } from '@/lib/markdown';
 import { RichMessage } from '@/components/RichMessage';
 import {
@@ -29,6 +29,7 @@ import {
   mioEur,
 } from '@/lib/finance';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { useChartFocus } from '@/hooks/useChartFocus';
 
 export interface ResearchResultState {
   name: string;
@@ -97,7 +98,7 @@ export function ResearchPage({
   const [compRev, setCompRev] = useState('');
   const [compMargin, setCompMargin] = useState('');
   const [compNote, setCompNote] = useState('');
-  const [activeResearchSeries, setActiveResearchSeries] = useState<'Aktuell' | 'Vorperiode' | null>(null);
+  const researchFocus = useChartFocus<'Aktuell' | 'Vorperiode'>();
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const displayName = result?.name || 'Financial Research';
@@ -192,7 +193,7 @@ export function ResearchPage({
           onClick={() => onOpenAssistantResearch(searchQuery.trim() || undefined)}
           className="self-start lg:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Sparkles className="w-4 h-4 fs-sparkle-anim" />
+          <AiLogo className="w-[18px] h-[18px]" />
           <span>{tr("Im KI-Assistent öffnen")}</span>
         </button>
       </div>
@@ -426,7 +427,7 @@ export function ResearchPage({
                   </div>
                   <div
                     className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
-                    onMouseLeave={() => setActiveResearchSeries(null)}
+                    onMouseLeave={researchFocus.clearHover}
                   >
                     {(
                       [
@@ -434,23 +435,29 @@ export function ResearchPage({
                         { key: 'Vorperiode', colorVar: 'var(--fs-lavender)' },
                       ] as const
                     ).map((leg) => {
-                      const isActive = activeResearchSeries === leg.key;
-                      const isDimmed = activeResearchSeries !== null && !isActive;
+                      const isActive = researchFocus.isActive(leg.key);
+                      const isPinned = researchFocus.isPinned(leg.key);
+                      const isDimmed = researchFocus.isDimmed(leg.key);
                       return (
                         <button
                           key={leg.key}
                           type="button"
-                          onMouseEnter={() => setActiveResearchSeries(leg.key)}
-                          onMouseLeave={() => setActiveResearchSeries(null)}
-                          onFocus={() => setActiveResearchSeries(leg.key)}
-                          onBlur={() => setActiveResearchSeries(null)}
+                          aria-pressed={isPinned}
+                          title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                          onClick={() => researchFocus.toggle(leg.key)}
+                          onMouseEnter={() => researchFocus.setHovered(leg.key)}
+                          onMouseLeave={researchFocus.clearHover}
+                          onFocus={() => researchFocus.setHovered(leg.key)}
+                          onBlur={researchFocus.clearHover}
                           className={[
-                            'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer transition-all duration-200',
-                            isActive
+                            'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                            isPinned
+                              ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                              : isActive
                               ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
                               : isDimmed
-                              ? 'opacity-40'
-                              : 'hover:text-[var(--fs-ink)]',
+                              ? 'opacity-40 hover:opacity-75'
+                              : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
                           ].join(' ')}
                         >
                           <span
@@ -502,14 +509,15 @@ export function ResearchPage({
                         dataKey="Aktuell"
                         name={tr("Aktuell")}
                         fill="var(--fs-chart-total)"
-                        fillOpacity={activeResearchSeries === null || activeResearchSeries === 'Aktuell' ? 1 : 0.18}
+                        fillOpacity={researchFocus.isDimmed('Aktuell') ? 0.18 : 1}
                         radius={[4, 4, 0, 0]}
                         maxBarSize={32}
-                        onMouseEnter={() => setActiveResearchSeries('Aktuell')}
-                        onMouseLeave={() => setActiveResearchSeries(null)}
+                        onClick={() => researchFocus.toggle('Aktuell')}
+                        onMouseEnter={() => researchFocus.setHovered('Aktuell')}
+                        onMouseLeave={researchFocus.clearHover}
                         style={{
                           transition: 'fill-opacity 220ms ease, filter 220ms ease',
-                          filter: activeResearchSeries === 'Aktuell' ? 'brightness(1.12) saturate(1.2)' : 'none',
+                          filter: researchFocus.isActive('Aktuell') ? 'brightness(1.12) saturate(1.2)' : 'none',
                           cursor: 'pointer',
                         }}
                       />
@@ -517,14 +525,15 @@ export function ResearchPage({
                         dataKey="Vorperiode"
                         name={tr("Vorperiode")}
                         fill="var(--fs-lavender)"
-                        fillOpacity={activeResearchSeries === null || activeResearchSeries === 'Vorperiode' ? 0.8 : 0.16}
+                        fillOpacity={researchFocus.isDimmed('Vorperiode') ? 0.16 : 0.8}
                         radius={[4, 4, 0, 0]}
                         maxBarSize={32}
-                        onMouseEnter={() => setActiveResearchSeries('Vorperiode')}
-                        onMouseLeave={() => setActiveResearchSeries(null)}
+                        onClick={() => researchFocus.toggle('Vorperiode')}
+                        onMouseEnter={() => researchFocus.setHovered('Vorperiode')}
+                        onMouseLeave={researchFocus.clearHover}
                         style={{
                           transition: 'fill-opacity 220ms ease, filter 220ms ease',
-                          filter: activeResearchSeries === 'Vorperiode' ? 'brightness(1.12) saturate(1.2)' : 'none',
+                          filter: researchFocus.isActive('Vorperiode') ? 'brightness(1.12) saturate(1.2)' : 'none',
                           cursor: 'pointer',
                         }}
                       />

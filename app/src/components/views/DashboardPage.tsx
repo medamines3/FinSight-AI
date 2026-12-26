@@ -17,12 +17,12 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Minus,
-  Sparkles,
   Upload,
   Check,
   Pencil, X,
   RotateCcw,
 } from 'lucide-react';
+import { AiLogo } from '@/components/AiLogo';
 import {
   COST_NAMES,
   DEFAULT_RATES,
@@ -49,6 +49,7 @@ import {
 import { ScenarioSwitch } from '@/components/ScenarioSwitch';
 import { AssumptionSliders } from '@/components/AssumptionSliders';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { useChartFocus } from '@/hooks/useChartFocus';
 
 export type FiscalYear = 2026 | 2027 | 2028;
 
@@ -102,9 +103,9 @@ export function DashboardPage({
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(companyName);
   const [logoError, setLogoError] = useState(false);
-  const [activeWfKind, setActiveWfKind] = useState<'total' | 'up' | 'down' | null>(null);
-  const [activeCompareSeries, setActiveCompareSeries] = useState<'Umsatz' | 'Aufwendungen' | 'EBITDA' | null>(null);
-  const [activeCostSlice, setActiveCostSlice] = useState<string | null>(null);
+  const wfFocus = useChartFocus<'total' | 'up' | 'down'>();
+  const compareFocus = useChartFocus<'Umsatz' | 'Aufwendungen' | 'EBITDA'>();
+  const costFocus = useChartFocus<string>();
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const empty = baseValues.every(v => v === 0);
@@ -315,11 +316,11 @@ export function DashboardPage({
           </div>
         </div>
 
-        <div className="no-print flex flex-wrap items-center gap-3 shrink-0">
+        <div className="no-print grid grid-cols-1 sm:grid-cols-2 xl:flex-1 xl:max-w-[680px] xl:ml-auto items-stretch gap-2.5 sm:gap-3 w-full shrink-0">
           <div
             role="group"
             aria-label={tr("Geschäftsjahr wählen")}
-            className="inline-flex items-center p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5"
+            className="grid grid-cols-3 items-stretch h-10 w-full p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5"
           >
             {([2026, 2027, 2028] as const).map((yr) => (
               <button
@@ -328,10 +329,10 @@ export function DashboardPage({
                 aria-pressed={fiscalYear === yr}
                 onClick={() => onFiscalYearChange(yr)}
                 className={[
-                  'px-3 py-1.5 rounded-lg text-[12.5px] font-medium font-mono-num whitespace-nowrap transition-colors cursor-pointer',
+                  'flex items-center justify-center h-full px-1.5 rounded-lg border text-[12.5px] font-medium font-mono-num whitespace-nowrap transition-all duration-200 cursor-pointer',
                   fiscalYear === yr
-                    ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] border border-[var(--fs-line-strong)]'
-                    : 'text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)]',
+                    ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] border-[var(--fs-line-strong)] shadow-xs'
+                    : 'border-transparent text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)]',
                 ].join(' ')}
               >
                 {yr === 2028 ? '2028*' : yr}
@@ -339,7 +340,11 @@ export function DashboardPage({
             ))}
           </div>
 
-          <ScenarioSwitch selected={selectedScenario} onSelect={onSelectScenario} compact />
+          <ScenarioSwitch
+            selected={selectedScenario}
+            onSelect={onSelectScenario}
+            fullWidth
+          />
         </div>
       </div>
 
@@ -407,7 +412,7 @@ export function DashboardPage({
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="max-w-3xl space-y-2">
             <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--fs-hero-accent)]">
-              <Sparkles className="w-3.5 h-3.5 fs-sparkle-anim" />
+              <AiLogo variant="prism" className="w-4 h-4" />
               <span id="executive-insight-heading">
                 {aiBrief ? tr('KI-Kurzfazit') : tr('Finanzfazit auf einen Blick')}
               </span>
@@ -474,7 +479,7 @@ export function DashboardPage({
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent"
             />
-            <Sparkles className="relative w-3.5 h-3.5 text-[#a99cf7] fs-sparkle-anim" />
+            <AiLogo variant="prism" className="relative w-4 h-4" />
             <span className="relative">
               {aiBriefLoading
                 ? tr('Analyse läuft …')
@@ -619,8 +624,8 @@ export function DashboardPage({
               </p>
             </div>
             <div
-              className="flex items-center gap-3 text-[12px] text-[var(--fs-ink-2)]"
-              onMouseLeave={() => setActiveWfKind(null)}
+              className="flex flex-wrap items-center gap-2 sm:gap-3 text-[12px] text-[var(--fs-ink-2)]"
+              onMouseLeave={wfFocus.clearHover}
             >
               {(
                 [
@@ -629,23 +634,29 @@ export function DashboardPage({
                   { kind: 'down', label: tr('Rückgang'), colorVar: 'var(--fs-chart-down)' },
                 ] as const
               ).map((leg) => {
-                const isActive = activeWfKind === leg.kind;
-                const isDimmed = activeWfKind !== null && !isActive;
+                const isActive = wfFocus.isActive(leg.kind);
+                const isPinned = wfFocus.isPinned(leg.kind);
+                const isDimmed = wfFocus.isDimmed(leg.kind);
                 return (
                   <button
                     key={leg.kind}
                     type="button"
-                    onMouseEnter={() => setActiveWfKind(leg.kind)}
-                    onMouseLeave={() => setActiveWfKind(null)}
-                    onFocus={() => setActiveWfKind(leg.kind)}
-                    onBlur={() => setActiveWfKind(null)}
+                    aria-pressed={isPinned}
+                    title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                    onClick={() => wfFocus.toggle(leg.kind)}
+                    onMouseEnter={() => wfFocus.setHovered(leg.kind)}
+                    onMouseLeave={wfFocus.clearHover}
+                    onFocus={() => wfFocus.setHovered(leg.kind)}
+                    onBlur={wfFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-1 rounded-md cursor-pointer transition-all duration-200',
-                      isActive
+                      'inline-flex items-center gap-1.5 px-2 py-1 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      isPinned
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        : isActive
                         ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
                         : isDimmed
-                        ? 'opacity-40'
-                        : 'hover:text-[var(--fs-ink)]',
+                        ? 'opacity-40 hover:opacity-75'
+                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
@@ -708,10 +719,14 @@ export function DashboardPage({
                     );
                   }}
                 />
-                <Bar dataKey="range" radius={[5, 5, 5, 5]} maxBarSize={54}>
+                <Bar dataKey="range" radius={[5, 5, 5, 5]} maxBarSize={54} onMouseLeave={wfFocus.clearHover}>
                   {waterfallData.map((entry, idx) => {
-                    const isMatch = activeWfKind === null || entry.kind === activeWfKind;
-                    const isHighlighted = activeWfKind !== null && entry.kind === activeWfKind;
+                    const wfKind =
+                      entry.kind === 'total' || entry.kind === 'up' || entry.kind === 'down'
+                        ? entry.kind
+                        : null;
+                    const isMatch = wfKind === null ? wfFocus.active === null : !wfFocus.isDimmed(wfKind);
+                    const isHighlighted = wfKind !== null && wfFocus.isActive(wfKind);
                     const fillColor =
                       entry.kind === 'total'
                         ? 'var(--fs-chart-total)'
@@ -725,9 +740,12 @@ export function DashboardPage({
                         key={idx}
                         fill={fillColor}
                         fillOpacity={isMatch ? 1 : 0.2}
+                        onMouseEnter={() => wfKind && wfFocus.setHovered(wfKind)}
+                        onClick={() => wfKind && wfFocus.toggle(wfKind)}
                         style={{
                           transition: 'fill-opacity 220ms ease, filter 220ms ease',
                           filter: isHighlighted ? 'brightness(1.12) saturate(1.2) drop-shadow(0 4px 10px rgba(39,72,184,0.28))' : 'none',
+                          cursor: wfKind ? 'pointer' : 'default',
                         }}
                       />
                     );
@@ -776,8 +794,8 @@ export function DashboardPage({
               </p>
             </div>
             <div
-              className="flex items-center gap-2 text-[12px] text-[var(--fs-ink-2)]"
-              onMouseLeave={() => setActiveCompareSeries(null)}
+              className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--fs-ink-2)]"
+              onMouseLeave={compareFocus.clearHover}
             >
               {(
                 [
@@ -786,23 +804,29 @@ export function DashboardPage({
                   { key: 'EBITDA', colorVar: 'var(--fs-chart-up)' },
                 ] as const
               ).map((item) => {
-                const isActive = activeCompareSeries === item.key;
-                const isDimmed = activeCompareSeries !== null && !isActive;
+                const isActive = compareFocus.isActive(item.key);
+                const isPinned = compareFocus.isPinned(item.key);
+                const isDimmed = compareFocus.isDimmed(item.key);
                 return (
                   <button
                     key={item.key}
                     type="button"
-                    onMouseEnter={() => setActiveCompareSeries(item.key)}
-                    onMouseLeave={() => setActiveCompareSeries(null)}
-                    onFocus={() => setActiveCompareSeries(item.key)}
-                    onBlur={() => setActiveCompareSeries(null)}
+                    aria-pressed={isPinned}
+                    title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                    onClick={() => compareFocus.toggle(item.key)}
+                    onMouseEnter={() => compareFocus.setHovered(item.key)}
+                    onMouseLeave={compareFocus.clearHover}
+                    onFocus={() => compareFocus.setHovered(item.key)}
+                    onBlur={compareFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-1 rounded-md cursor-pointer transition-all duration-200',
-                      isActive
+                      'inline-flex items-center gap-1.5 px-2 py-1 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      isPinned
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        : isActive
                         ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
                         : isDimmed
-                        ? 'opacity-40'
-                        : 'hover:text-[var(--fs-ink)]',
+                        ? 'opacity-40 hover:opacity-75'
+                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
@@ -845,6 +869,8 @@ export function DashboardPage({
                     fontSize: '12.5px',
                     color: 'var(--fs-ink)',
                   }}
+                  labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
+                  itemStyle={{ color: 'var(--fs-ink-2)' }}
                   formatter={(value: unknown, name: unknown) => [money(Number(value)), String(name)]}
                 />
                 {(['Umsatz', 'Aufwendungen', 'EBITDA'] as const).map((seriesKey) => {
@@ -854,8 +880,8 @@ export function DashboardPage({
                       : seriesKey === 'Aufwendungen'
                       ? 'var(--fs-lavender)'
                       : 'var(--fs-chart-up)';
-                  const isMatch = activeCompareSeries === null || activeCompareSeries === seriesKey;
-                  const isHighlighted = activeCompareSeries === seriesKey;
+                  const isMatch = !compareFocus.isDimmed(seriesKey);
+                  const isHighlighted = compareFocus.isActive(seriesKey);
                   return (
                     <Bar
                       key={seriesKey}
@@ -865,8 +891,9 @@ export function DashboardPage({
                       fillOpacity={isMatch ? 1 : 0.18}
                       radius={[4, 4, 0, 0]}
                       maxBarSize={28}
-                      onMouseEnter={() => setActiveCompareSeries(seriesKey)}
-                      onMouseLeave={() => setActiveCompareSeries(null)}
+                      onClick={() => compareFocus.toggle(seriesKey)}
+                      onMouseEnter={() => compareFocus.setHovered(seriesKey)}
+                      onMouseLeave={compareFocus.clearHover}
                       style={{
                         transition: 'fill-opacity 220ms ease, filter 220ms ease',
                         filter: isHighlighted ? 'brightness(1.12) saturate(1.2)' : 'none',
@@ -904,17 +931,18 @@ export function DashboardPage({
                     outerRadius={80}
                     paddingAngle={2}
                     stroke="none"
-                    onMouseLeave={() => setActiveCostSlice(null)}
+                    onMouseLeave={costFocus.clearHover}
                   >
                     {costData.map((entry, idx) => {
-                      const isMatch = activeCostSlice === null || activeCostSlice === entry.name;
-                      const isHighlighted = activeCostSlice === entry.name;
+                      const isMatch = !costFocus.isDimmed(entry.name);
+                      const isHighlighted = costFocus.isActive(entry.name);
                       return (
                         <Cell
                           key={idx}
                           fill={entry.color}
                           fillOpacity={isMatch ? 1 : 0.22}
-                          onMouseEnter={() => setActiveCostSlice(entry.name)}
+                          onClick={() => costFocus.toggle(entry.name)}
+                          onMouseEnter={() => costFocus.setHovered(entry.name)}
                           style={{
                             transformOrigin: '50% 50%',
                             transformBox: 'view-box',
@@ -930,8 +958,8 @@ export function DashboardPage({
                 </PieChart>
               </ResponsiveContainer>
               {(() => {
-                const focused = activeCostSlice
-                  ? costData.find((c) => c.name === activeCostSlice) ?? null
+                const focused = costFocus.active
+                  ? costData.find((c) => c.name === costFocus.active) ?? null
                   : null;
                 return (
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3 transition-all duration-200">
@@ -972,26 +1000,38 @@ export function DashboardPage({
 
             <div
               className="w-full space-y-2"
-              onMouseLeave={() => setActiveCostSlice(null)}
+              onMouseLeave={costFocus.clearHover}
             >
               {costData.map((entry, idx) => {
-                const isActive = activeCostSlice === entry.name;
-                const isDimmed = activeCostSlice !== null && !isActive;
+                const isActive = costFocus.isActive(entry.name);
+                const isPinned = costFocus.isPinned(entry.name);
+                const isDimmed = costFocus.isDimmed(entry.name);
                 return (
                   <div
                     key={entry.name}
                     role="button"
                     tabIndex={0}
-                    onMouseEnter={() => setActiveCostSlice(entry.name)}
-                    onMouseLeave={() => setActiveCostSlice(null)}
-                    onFocus={() => setActiveCostSlice(entry.name)}
-                    onBlur={() => setActiveCostSlice(null)}
+                    aria-pressed={isPinned}
+                    title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                    onClick={() => costFocus.toggle(entry.name)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        costFocus.toggle(entry.name);
+                      }
+                    }}
+                    onMouseEnter={() => costFocus.setHovered(entry.name)}
+                    onMouseLeave={costFocus.clearHover}
+                    onFocus={() => costFocus.setHovered(entry.name)}
+                    onBlur={costFocus.clearHover}
                     className={[
                       'flex items-center justify-between gap-2 text-[13px] px-2.5 py-1.5 -mx-2.5 rounded-lg cursor-pointer transition-all duration-200',
-                      isActive
+                      isPinned
+                        ? 'bg-[var(--fs-surface-2)] ring-1 ring-[var(--fs-accent)]/60 translate-x-0.5 shadow-sm'
+                        : isActive
                         ? 'bg-[var(--fs-surface-2)] translate-x-0.5'
                         : isDimmed
-                        ? 'opacity-40'
+                        ? 'opacity-40 hover:opacity-75'
                         : 'hover:bg-[var(--fs-surface-2)]/60',
                     ].join(' ')}
                   >

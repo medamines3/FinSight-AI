@@ -17,6 +17,7 @@ import {
   type ResearchPayload,
 } from '@/lib/markdown';
 import { fmt } from '@/lib/finance';
+import { useChartFocus } from '@/hooks/useChartFocus';
 
 function InlineContent({ text }: { text: string }) {
   const tokens = tokenizeInline(text);
@@ -69,6 +70,7 @@ export function RichMessage({
   showSourcesFooter = true,
   compact = false,
 }: RichMessageProps) {
+  const chartFocus = useChartFocus<'Aktuell' | 'Vorperiode'>();
   const blocks = parseMarkdownBlocks(text);
   const sources = showSourcesFooter ? extractSources(text) : [];
   const chartableRows =
@@ -159,11 +161,57 @@ export function RichMessage({
       {/* Structured inline chart when valid numeric data exists */}
       {chartableRows.length > 0 && (
         <div className="pt-2 border-t border-[var(--fs-line)]">
-          <div className="flex items-center justify-between text-[12px] text-[var(--fs-ink-3)] mb-2">
-            <span className="font-medium text-[var(--fs-ink)]">
-              {structuredData?.name || tr('Kennzahlenvergleich')}
-            </span>
-            {structuredData?.period && <span>{structuredData.period}</span>}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--fs-ink-3)] mb-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-medium text-[var(--fs-ink)] truncate">
+                {structuredData?.name || tr('Kennzahlenvergleich')}
+              </span>
+              {structuredData?.period && <span className="shrink-0">{structuredData.period}</span>}
+            </div>
+            <div
+              className="flex items-center gap-1.5 text-[11px] text-[var(--fs-ink-2)] shrink-0"
+              onMouseLeave={chartFocus.clearHover}
+            >
+              {(
+                [
+                  { key: 'Aktuell', colorVar: 'var(--fs-chart-total)' },
+                  { key: 'Vorperiode', colorVar: 'var(--fs-lavender)' },
+                ] as const
+              ).map((leg) => {
+                const isActive = chartFocus.isActive(leg.key);
+                const isPinned = chartFocus.isPinned(leg.key);
+                const isDimmed = chartFocus.isDimmed(leg.key);
+                return (
+                  <button
+                    key={leg.key}
+                    type="button"
+                    aria-pressed={isPinned}
+                    title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                    onClick={() => chartFocus.toggle(leg.key)}
+                    onMouseEnter={() => chartFocus.setHovered(leg.key)}
+                    onMouseLeave={chartFocus.clearHover}
+                    onFocus={() => chartFocus.setHovered(leg.key)}
+                    onBlur={chartFocus.clearHover}
+                    className={[
+                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      isPinned
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        : isActive
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                        : isDimmed
+                        ? 'opacity-40 hover:opacity-75'
+                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
+                    ].join(' ')}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-[2px]"
+                      style={{ backgroundColor: leg.colorVar }}
+                    />
+                    <span>{tr(leg.key)}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className={compact ? 'h-44 w-full' : 'h-56 w-full'}>
             <ResponsiveContainer width="100%" height="100%">
@@ -198,14 +246,46 @@ export function RichMessage({
                     fontSize: '12px',
                     color: 'var(--fs-ink)',
                   }}
+                  labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
+                  itemStyle={{ color: 'var(--fs-ink-2)' }}
                   formatter={(value: unknown, name: unknown, props: { payload?: { unit?: string } }) => {
                     const num = typeof value === 'number' ? value : Number(value);
                     const unit = props?.payload?.unit ?? '';
                     return [Number.isFinite(num) ? `${fmt(num, 2)} ${unit}` : tr('Nicht verfügbar'), String(name)];
                   }}
                 />
-                <Bar dataKey="Aktuell" name={tr("Aktuell")} fill="var(--fs-chart-total)" radius={[4, 4, 0, 0]} maxBarSize={36} />
-                <Bar dataKey="Vorperiode" name={tr("Vorperiode")} fill="var(--fs-lavender)" radius={[4, 4, 0, 0]} maxBarSize={36} opacity={0.75} />
+                <Bar
+                  dataKey="Aktuell"
+                  name={tr("Aktuell")}
+                  fill="var(--fs-chart-total)"
+                  fillOpacity={chartFocus.isDimmed('Aktuell') ? 0.18 : 1}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={36}
+                  onClick={() => chartFocus.toggle('Aktuell')}
+                  onMouseEnter={() => chartFocus.setHovered('Aktuell')}
+                  onMouseLeave={chartFocus.clearHover}
+                  style={{
+                    transition: 'fill-opacity 220ms ease, filter 220ms ease',
+                    filter: chartFocus.isActive('Aktuell') ? 'brightness(1.12) saturate(1.2)' : 'none',
+                    cursor: 'pointer',
+                  }}
+                />
+                <Bar
+                  dataKey="Vorperiode"
+                  name={tr("Vorperiode")}
+                  fill="var(--fs-lavender)"
+                  fillOpacity={chartFocus.isDimmed('Vorperiode') ? 0.16 : 0.78}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={36}
+                  onClick={() => chartFocus.toggle('Vorperiode')}
+                  onMouseEnter={() => chartFocus.setHovered('Vorperiode')}
+                  onMouseLeave={chartFocus.clearHover}
+                  style={{
+                    transition: 'fill-opacity 220ms ease, filter 220ms ease',
+                    filter: chartFocus.isActive('Vorperiode') ? 'brightness(1.12) saturate(1.2)' : 'none',
+                    cursor: 'pointer',
+                  }}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>

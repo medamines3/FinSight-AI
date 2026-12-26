@@ -175,23 +175,46 @@ export function ExcelImportModal({
   const [matchedInfo, setMatchedInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [matched, setMatched] = useState<boolean[]>(NONE_MATCHED);
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+      setDragging(false);
+      setFileName(null);
+      setSheetNames([]);
+      setSelectedSheet('');
+      setWorkbook(null);
+      setDraftValues(currentBase.map((n) => String(n)));
+      setDraftCompany(currentCompanyName);
+      setError(null);
+      setMatchedInfo(null);
+      setMatched(NONE_MATCHED);
+      return;
+    }
+    if (!rendered) return;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+    }, 220);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
     if (!open) return;
-    setDraftValues(currentBase.map((n) => String(n)));
-    setDraftCompany(currentCompanyName);
-    setError(null);
-    setMatchedInfo(null);
-    setMatched(NONE_MATCHED);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, currentBase, currentCompanyName, onClose]);
+  }, [open, onClose]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   const parseSheet = (wb: XLSX.WorkBook, sheetName: string) => {
     const ws = wb.Sheets[sheetName];
@@ -301,20 +324,31 @@ export function ExcelImportModal({
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center p-4"
+      className={[
+        'no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4',
+        closing ? 'pointer-events-none' : '',
+      ].join(' ')}
       role="dialog"
       aria-modal="true"
       aria-labelledby="excel-import-title"
     >
       <div
-        className="fs-backdrop-fade absolute inset-0 bg-[var(--fs-sidebar)]/65 backdrop-blur-[6px]"
+        className={[
+          'absolute inset-0 bg-[var(--fs-sidebar)]/65 backdrop-blur-[6px]',
+          closing ? 'fs-backdrop-fade-out' : 'fs-backdrop-fade',
+        ].join(' ')}
         onClick={onClose}
         aria-hidden="true"
       />
 
-      <div className="fs-modal-spring relative z-10 flex w-full max-w-2xl max-h-[92vh] flex-col overflow-hidden rounded-2xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] shadow-[var(--fs-shadow-modal)]">
+      <div
+        className={[
+          'relative z-10 flex w-full max-w-2xl max-h-[92vh] flex-col overflow-hidden rounded-2xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] shadow-[var(--fs-shadow-modal)]',
+          closing ? 'fs-modal-exit' : 'fs-modal-spring',
+        ].join(' ')}
+      >
         {/* Header */}
-        <div className="relative shrink-0 overflow-hidden bg-[var(--fs-hero-bg)] px-6 pt-5 pb-4 text-[var(--fs-hero-ink)]">
+        <div className="relative shrink-0 overflow-hidden bg-[var(--fs-hero-bg)] px-4 sm:px-6 pt-5 pb-4 text-[var(--fs-hero-ink)]">
           <div aria-hidden="true" className="pointer-events-none absolute top-0 left-0 right-0 h-[1.5px] overflow-hidden">
             <div className="fs-sheen-bar h-full w-1/3 bg-linear-to-r from-transparent via-[var(--fs-hero-accent)] to-transparent" />
           </div>
@@ -333,11 +367,11 @@ export function ExcelImportModal({
                 <FileSpreadsheet className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <h2 id="excel-import-title" className="font-display text-[17px] font-semibold tracking-[-0.01em]">
+                <h2 id="excel-import-title" className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--fs-hero-ink)]">
                   {tr("Daten aus Excel / CSV importieren")}
                 </h2>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[var(--fs-hero-muted)]">
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                <p className="mt-0.5 flex items-start sm:items-center gap-1.5 text-[12px] leading-snug text-[var(--fs-hero-ink)]/85">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0 text-[var(--fs-hero-accent)]" />
                   <span>{tr("Lokal im Browser verarbeitet · Keine Daten werden nach außen gesendet")}</span>
                 </p>
               </div>
@@ -353,29 +387,36 @@ export function ExcelImportModal({
           </div>
 
           {/* Steps */}
-          <ol className="relative mt-4 flex items-center gap-2 text-[12px]">
+          <ol className="relative mt-4 flex items-center justify-between gap-1.5 sm:gap-2 text-[11px] sm:text-[12px]">
             {steps.map((label, i) => {
               const n = i + 1;
               const done = n < currentStep;
               const active = n === currentStep;
               return (
-                <li key={label} className="flex min-w-0 flex-1 items-center gap-2" aria-current={active ? 'step' : undefined}>
+                <li
+                  key={label}
+                  className={[
+                    'flex items-center gap-1.5 sm:gap-2 shrink-0',
+                    n < steps.length ? 'sm:flex-1 sm:min-w-0' : '',
+                  ].join(' ')}
+                  aria-current={active ? 'step' : undefined}
+                >
                   <span
                     className={[
-                      'grid h-5.5 w-5.5 shrink-0 place-items-center rounded-full text-[11px] font-semibold transition-colors duration-300',
+                      'grid h-5 w-5 sm:h-5.5 sm:w-5.5 shrink-0 place-items-center rounded-full text-[10.5px] sm:text-[11px] font-semibold transition-colors duration-300',
                       done
                         ? 'bg-[var(--fs-chart-up)] text-[var(--fs-hero-bg)]'
                         : active
                           ? 'fs-step-active bg-[var(--fs-hero-accent)] text-[var(--fs-hero-bg)]'
-                          : 'border border-[var(--fs-hero-border)] text-[var(--fs-hero-muted)]',
+                          : 'border border-[var(--fs-hero-border)] text-[var(--fs-hero-ink)]/70',
                     ].join(' ')}
                   >
                     {done ? <Check className="h-3 w-3" /> : n}
                   </span>
                   <span
                     className={[
-                      'truncate transition-colors duration-300',
-                      done || active ? 'font-medium text-[var(--fs-hero-ink)]' : 'text-[var(--fs-hero-muted)]',
+                      'whitespace-nowrap transition-colors duration-300',
+                      done || active ? 'font-medium text-[var(--fs-hero-ink)]' : 'text-[var(--fs-hero-ink)]/70',
                     ].join(' ')}
                   >
                     {label}

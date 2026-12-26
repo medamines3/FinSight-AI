@@ -10,7 +10,9 @@ import {
   Tooltip,
   Cell,
 } from 'recharts';
-import { ExternalLink, Plus, Trash2, Sparkles, Info } from 'lucide-react';
+import { ExternalLink, Plus, Trash2, Info } from 'lucide-react';
+import { AiLogo } from '@/components/AiLogo';
+import { MarketNewsSection } from '@/components/MarketNewsSection';
 import {
   DEFAULT_RATES,
   SCENARIO_TITLES,
@@ -24,6 +26,7 @@ import {
   mioEur,
 } from '@/lib/finance';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { useChartFocus } from '@/hooks/useChartFocus';
 
 interface BenchmarkRow {
   id: string;
@@ -72,8 +75,8 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
     },
   ];
   const [customRows, setCustomRows] = useState<BenchmarkRow[]>([]);
-  const [activeRevKind, setActiveRevKind] = useState<'demo' | 'ext' | null>(null);
-  const [activeMarginKind, setActiveMarginKind] = useState<'demo' | 'neg' | 'ext' | null>(null);
+  const revFocus = useChartFocus<'demo' | 'ext'>();
+  const marginFocus = useChartFocus<'demo' | 'neg' | 'ext'>();
   const rows = [...internalRows, ...customRows];
 
   const [newCompany, setNewCompany] = useState('');
@@ -136,10 +139,15 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
           onClick={() => onAskMarketResearch(tr(MARKET_PROMPTS[0]))}
           className="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Sparkles className="w-4 h-4 fs-sparkle-anim" />
+          <AiLogo className="w-[18px] h-[18px]" />
           <span>{tr("Marktrecherche starten")}</span>
         </button>
       </div>
+
+      {/* Live Economic News & Risks */}
+       {import.meta.env.MODE === 'public' ?
+        <p className="text-sm text-[var(--fs-ink-2)]">{tr('Live-Wirtschaftsnachrichten sind in der lokalen Version verfügbar.', 'Live economic news is available in the local edition.')}</p> :
+        <MarketNewsSection onAnalyzeImpact={onAskMarketResearch} />}
 
       {/* Data transparency notice */}
       <div className="flex items-start gap-3 p-4 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[13px] text-[var(--fs-ink-2)]">
@@ -261,7 +269,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
             </div>
             <div
               className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
-              onMouseLeave={() => setActiveRevKind(null)}
+              onMouseLeave={revFocus.clearHover}
             >
               {(
                 [
@@ -269,23 +277,29 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                   { key: 'ext', label: tr('Extern'), colorVar: 'var(--fs-chart-up)' },
                 ] as const
               ).map((leg) => {
-                const isActive = activeRevKind === leg.key;
-                const isDimmed = activeRevKind !== null && !isActive;
+                const isActive = revFocus.isActive(leg.key);
+                const isPinned = revFocus.isPinned(leg.key);
+                const isDimmed = revFocus.isDimmed(leg.key);
                 return (
                   <button
                     key={leg.key}
                     type="button"
-                    onMouseEnter={() => setActiveRevKind(leg.key)}
-                    onMouseLeave={() => setActiveRevKind(null)}
-                    onFocus={() => setActiveRevKind(leg.key)}
-                    onBlur={() => setActiveRevKind(null)}
+                    aria-pressed={isPinned}
+                    title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                    onClick={() => revFocus.toggle(leg.key)}
+                    onMouseEnter={() => revFocus.setHovered(leg.key)}
+                    onMouseLeave={revFocus.clearHover}
+                    onFocus={() => revFocus.setHovered(leg.key)}
+                    onBlur={revFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer transition-all duration-200',
-                      isActive
+                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      isPinned
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        : isActive
                         ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
                         : isDimmed
-                        ? 'opacity-40'
-                        : 'hover:text-[var(--fs-ink)]',
+                        ? 'opacity-40 hover:opacity-75'
+                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
@@ -331,18 +345,19 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                   dataKey="revenueMio"
                   radius={[5, 5, 0, 0]}
                   maxBarSize={44}
-                  onMouseLeave={() => setActiveRevKind(null)}
+                  onMouseLeave={revFocus.clearHover}
                 >
                   {chartRows.map((entry, idx) => {
                     const kind = entry.isDemo ? 'demo' : 'ext';
-                    const isMatch = activeRevKind === null || activeRevKind === kind;
-                    const isHighlighted = activeRevKind === kind;
+                    const isMatch = !revFocus.isDimmed(kind);
+                    const isHighlighted = revFocus.isActive(kind);
                     return (
                       <Cell
                         key={idx}
                         fill={entry.isDemo ? 'var(--fs-chart-total)' : 'var(--fs-chart-up)'}
                         fillOpacity={isMatch ? 1 : 0.2}
-                        onMouseEnter={() => setActiveRevKind(kind)}
+                        onClick={() => revFocus.toggle(kind)}
+                        onMouseEnter={() => revFocus.setHovered(kind)}
                         style={{
                           transition: 'fill-opacity 220ms ease, filter 220ms ease',
                           filter: isHighlighted ? 'brightness(1.12) saturate(1.2)' : 'none',
@@ -367,7 +382,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
             </div>
             <div
               className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
-              onMouseLeave={() => setActiveMarginKind(null)}
+              onMouseLeave={marginFocus.clearHover}
             >
               {(
                 [
@@ -376,23 +391,29 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                   { key: 'neg', label: tr('Negativ'), colorVar: 'var(--fs-chart-down)' },
                 ] as const
               ).map((leg) => {
-                const isActive = activeMarginKind === leg.key;
-                const isDimmed = activeMarginKind !== null && !isActive;
+                const isActive = marginFocus.isActive(leg.key);
+                const isPinned = marginFocus.isPinned(leg.key);
+                const isDimmed = marginFocus.isDimmed(leg.key);
                 return (
                   <button
                     key={leg.key}
                     type="button"
-                    onMouseEnter={() => setActiveMarginKind(leg.key)}
-                    onMouseLeave={() => setActiveMarginKind(null)}
-                    onFocus={() => setActiveMarginKind(leg.key)}
-                    onBlur={() => setActiveMarginKind(null)}
+                    aria-pressed={isPinned}
+                    title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                    onClick={() => marginFocus.toggle(leg.key)}
+                    onMouseEnter={() => marginFocus.setHovered(leg.key)}
+                    onMouseLeave={marginFocus.clearHover}
+                    onFocus={() => marginFocus.setHovered(leg.key)}
+                    onBlur={marginFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md cursor-pointer transition-all duration-200',
-                      isActive
+                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      isPinned
+                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        : isActive
                         ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
                         : isDimmed
-                        ? 'opacity-40'
-                        : 'hover:text-[var(--fs-ink)]',
+                        ? 'opacity-40 hover:opacity-75'
+                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
@@ -438,7 +459,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                   dataKey="ebitdaMarginPct"
                   radius={[5, 5, 0, 0]}
                   maxBarSize={44}
-                  onMouseLeave={() => setActiveMarginKind(null)}
+                  onMouseLeave={marginFocus.clearHover}
                 >
                   {marginRows.map((entry, idx) => {
                     const kind =
@@ -447,8 +468,8 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                         : entry.isDemo
                         ? 'demo'
                         : 'ext';
-                    const isMatch = activeMarginKind === null || activeMarginKind === kind;
-                    const isHighlighted = activeMarginKind === kind;
+                    const isMatch = !marginFocus.isDimmed(kind);
+                    const isHighlighted = marginFocus.isActive(kind);
                     return (
                       <Cell
                         key={idx}
@@ -460,7 +481,8 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                             : 'var(--fs-chart-up)'
                         }
                         fillOpacity={isMatch ? 1 : 0.2}
-                        onMouseEnter={() => setActiveMarginKind(kind)}
+                        onClick={() => marginFocus.toggle(kind)}
+                        onMouseEnter={() => marginFocus.setHovered(kind)}
                         style={{
                           transition: 'fill-opacity 220ms ease, filter 220ms ease',
                           filter: isHighlighted ? 'brightness(1.12) saturate(1.22)' : 'none',

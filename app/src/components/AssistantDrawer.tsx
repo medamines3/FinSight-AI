@@ -8,9 +8,13 @@ import {
   Trash2,
   Settings2,
   AlertCircle,
-  Sparkles,
   RotateCcw,
+  ShieldCheck,
+  ArrowRight,
+  LineChart,
+  Search,
 } from 'lucide-react';
+import { AiLogo } from './AiLogo';
 import type { ResearchPayload } from '@/lib/markdown';
 import { RichMessage } from './RichMessage';
 import type { BackendRuntime, ConnectionCredentials } from '@/lib/assistant';
@@ -76,24 +80,39 @@ const PLAN_CHIPS = [
   },
 ] as const;
 
-const RESEARCH_CHIPS = [
+const RESEARCH_CHIPS: ReadonlyArray<{
+  label: { de: string; en: string };
+  text: { de: string; en: string };
+}> = [
   {
-    label: 'Real Madrid CF',
-    text: 'Analysiere Real Madrid CF anhand der zwei neuesten veröffentlichten Konzernabschlüsse. Vergleiche Umsatz, EBITDA und Jahresüberschuss. Belege die Zahlen mit offiziellen Quellen.',
+    label: { de: 'SAP SE · Technologie', en: 'SAP SE · Technology' },
+    text: {
+      de: 'Analysiere SAP SE anhand der zwei neuesten veröffentlichten Geschäftsberichte. Vergleiche Umsatz, Cloud-Wachstum, EBITDA und operative Marge mit direkten Originalquellen.',
+      en: 'Analyse SAP SE based on its two latest published annual reports. Compare revenue, cloud growth, EBITDA, and operating margin using direct primary sources.',
+    },
   },
   {
-    label: 'FC Bayern München',
-    text: 'Vergleiche die letzten zwei veröffentlichten Konzernabschlüsse des FC Bayern München. Zeige Umsatz, EBITDA, Jahresüberschuss und Eigenkapitalquote mit Rechenweg und PDF-Seiten.',
+    label: { de: 'RWE AG · Energie', en: 'RWE AG · Energy' },
+    text: {
+      de: 'Vergleiche Umsatz, bereinigtes EBITDA und Investitionen der RWE AG in den letzten zwei Geschäftsjahren. Bewerte den Einfluss aktueller Strom- und Gaspreise.',
+      en: 'Compare revenue, adjusted EBITDA, and capital expenditure of RWE AG over the last two fiscal years. Assess the impact of current power and gas prices.',
+    },
   },
   {
-    label: 'BMW Group',
-    text: 'Vergleiche Umsatz und EBIT-Marge der BMW Group in den letzten zwei veröffentlichten Geschäftsjahren. Nenne die größten Einflussfaktoren.',
+    label: { de: 'Roche · Pharma', en: 'Roche · Pharma' },
+    text: {
+      de: 'Analysiere die Roche Holding anhand der letzten zwei Geschäftsjahre. Vergleiche Konzernumsatz, F&E-Quote, EBIT-Marge und Jahresüberschuss mit Quellenangaben.',
+      en: 'Analyse Roche Holding over the last two fiscal years. Compare group revenue, R&D ratio, EBIT margin, and net income with verified source links.',
+    },
   },
   {
-    label: 'Branchenrisiken',
-    text: 'Welche Risiken nennt der VDA aktuell für deutsche Automobilzulieferer? Erkläre zwei mögliche Folgen für die Planung.',
+    label: { de: 'LVMH · Konsumgüter', en: 'LVMH · Consumer' },
+    text: {
+      de: 'Vergleiche Umsatzwachstum, Bruttomarge und operatives Ergebnis von LVMH in den letzten zwei veröffentlichten Geschäftsjahren. Nenne zentrale Nachfrage- und Währungsrisiken.',
+      en: 'Compare revenue growth, gross margin, and operating profit of LVMH across its two latest published fiscal years. Highlight key demand and FX risks.',
+    },
   },
-] as const;
+];
 
 export function buildPlanPreview(
   selectedScenario: ScenarioIndex,
@@ -138,6 +157,7 @@ export function AssistantDrawer({
   onCredsChange,
   messages,
   busy,
+  statusMessage,
   draft,
   onDraftChange,
   onSend,
@@ -150,7 +170,24 @@ export function AssistantDrawer({
   const [showPreview, setShowPreview] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedPreview, setCopiedPreview] = useState(false);
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
   const messagesScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+      return;
+    }
+    if (!rendered) return;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [open, rendered]);
 
   useEffect(() => {
     if (!open || (messages.length === 0 && !busy)) return;
@@ -169,7 +206,7 @@ export function AssistantDrawer({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   const previewText =
     mode === 'research'
@@ -203,420 +240,570 @@ export function AssistantDrawer({
   };
 
   const chips = mode === 'research' ? RESEARCH_CHIPS : PLAN_CHIPS;
+  const hasAnswer = messages.some((m) => m.role === 'assistant');
+  const currentStep = hasAnswer ? 3 : busy || messages.length > 0 ? 2 : 1;
+  const steps = [
+    tr('Frage wählen', 'Choose question'),
+    tr('Analysieren', 'Analyse'),
+    tr('Ergebnis', 'Result'),
+  ];
+  const isConnected = stored || (Boolean(creds.url.trim()) && Boolean(creds.user.trim()) && Boolean(creds.pw));
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+      className={[
+        'no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4',
+        closing ? 'pointer-events-none' : '',
+      ].join(' ')}
       role="dialog"
       aria-modal="true"
-      aria-label={tr("KI-Assistent")}
+      aria-labelledby="ai-assistant-title"
     >
       <div
-        className="fs-backdrop-fade absolute inset-0 bg-slate-950/60 backdrop-blur-[6px]"
+        className={[
+          'absolute inset-0 bg-[var(--fs-sidebar)]/65 backdrop-blur-[6px]',
+          closing ? 'fs-backdrop-fade-out' : 'fs-backdrop-fade',
+        ].join(' ')}
         onClick={onClose}
         aria-hidden="true"
       />
 
       <aside
-        className="fs-modal-spring relative z-10 w-full max-w-[960px] h-[min(820px,92vh)] max-h-[92vh] flex flex-col rounded-2xl bg-[var(--fs-surface)] border border-[var(--fs-line-strong)] shadow-[0_30px_90px_-20px_rgba(3,7,18,0.72)]"
+        className={[
+          'relative z-10 flex w-full max-w-2xl h-[min(840px,92vh)] max-h-[92vh] flex-col overflow-hidden rounded-2xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] shadow-[var(--fs-shadow-modal)]',
+          closing ? 'fs-modal-exit' : 'fs-modal-spring',
+        ].join(' ')}
       >
-        {/* Decorative top sheen & ambient glow isolated inside rounded container */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl z-0">
-          <div className="absolute top-0 left-0 right-0 h-[1.5px] overflow-hidden">
-            <div className="fs-sheen-bar h-full w-1/3 bg-gradient-to-r from-transparent via-[var(--fs-lavender)] to-transparent" />
+        {/* Hero Header matching ExcelImportModal */}
+        <div className="relative shrink-0 overflow-hidden bg-[var(--fs-hero-bg)] px-4 sm:px-6 pt-5 pb-4 text-[var(--fs-hero-ink)]">
+          <div aria-hidden="true" className="pointer-events-none absolute top-0 left-0 right-0 h-[1.5px] overflow-hidden">
+            <div className="fs-sheen-bar h-full w-1/3 bg-linear-to-r from-transparent via-[var(--fs-hero-accent)] to-transparent" />
           </div>
-          <div className="fs-orb-a absolute -top-24 -right-20 h-56 w-56 rounded-full bg-[var(--fs-accent)]/15 blur-3xl" />
-          <div className="fs-orb-b absolute -bottom-24 -left-20 h-56 w-56 rounded-full bg-[var(--fs-lavender)]/12 blur-3xl" />
-        </div>
+          <div
+            aria-hidden="true"
+            className="fs-orb-a pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-[var(--fs-chart-up)] opacity-25 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="fs-orb-b pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-[var(--fs-lavender)] opacity-25 blur-3xl"
+          />
 
-        {/* Header */}
-        <header className="relative z-10 flex items-center justify-between gap-3 px-5 h-16 border-b border-[var(--fs-line)] shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Sparkles className="w-4 h-4 text-[var(--fs-lavender)] shrink-0 fs-sparkle-anim" />
-            <h2 className="font-display font-semibold text-[16px] text-[var(--fs-ink)] truncate">
-              {tr("KI-Finanzassistent")}
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowConfig((v) => !v)}
-              title={tr("Verbindung konfigurieren")}
-              aria-label={tr("Verbindung konfigurieren")}
-              className={[
-                'p-2 rounded-lg transition-colors cursor-pointer',
-                showConfig
-                  ? 'bg-[var(--fs-accent-soft)] text-[var(--fs-accent)]'
-                  : 'text-[var(--fs-ink-2)] hover:bg-[var(--fs-surface-2)] hover:text-[var(--fs-ink)]',
-              ].join(' ')}
-            >
-              <Settings2 className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={tr("Schließen")}
-              className="p-2 rounded-lg text-[var(--fs-ink-2)] hover:bg-[var(--fs-surface-2)] hover:text-[var(--fs-ink)] transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </header>
-
-        {/* Mode switch & context bar */}
-        <div className="relative z-10 px-5 py-3 border-b border-[var(--fs-line)] space-y-2.5 shrink-0">
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-1">
-            <button
-              type="button"
-              disabled={busy}
-              aria-pressed={mode === 'plan'}
-              onClick={() => onModeChange('plan')}
-              className={[
-                'py-1.5 px-3 rounded-lg text-[12.5px] font-medium transition-colors cursor-pointer disabled:opacity-60',
-                mode === 'plan'
-                  ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] border border-[var(--fs-line-strong)]'
-                  : 'text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)]',
-              ].join(' ')}
-            >
-              {tr("Dashboard-Analyse")}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              aria-pressed={mode === 'research'}
-              onClick={() => onModeChange('research')}
-              className={[
-                'py-1.5 px-3 rounded-lg text-[12.5px] font-medium transition-colors cursor-pointer disabled:opacity-60',
-                mode === 'research'
-                  ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] border border-[var(--fs-line-strong)]'
-                  : 'text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)]',
-              ].join(' ')}
-            >
-              {tr("Unternehmensrecherche")}
-            </button>
-          </div>
-
-          {mode === 'research' && hasResearchResult && onOpenResearchPage && (
-            <div className="flex items-center justify-end text-[12px]">
-              <button
-                type="button"
-                onClick={onOpenResearchPage}
-                className="text-[var(--fs-accent)] font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {tr("Ansicht öffnen")}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Discreet Connection Config Drawer */}
-        {showConfig && (
-          <div className="relative z-10 fs-msg-in px-5 py-4 border-b border-[var(--fs-line)] bg-[var(--fs-surface-2)]/80 backdrop-blur-sm space-y-3 shrink-0 max-h-[45vh] overflow-y-auto fs-scroll">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[13.5px] font-semibold text-[var(--fs-ink)]">
-                {tr("Verbindung konfigurieren")}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowConfig(false)}
-                className="text-[12px] text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)] cursor-pointer"
-              >
-                {tr("Ausblenden")}
-              </button>
-            </div>
-
-            {stored ? (
-              <div className="space-y-3 text-[13px]">
-                <p className="text-[var(--fs-pos)] font-medium">
-                  {tr("Gesicherter Zugang ist aktiv und bereit für Anfragen.")}
+          <div className="relative flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--fs-hero-border)] bg-[var(--fs-hero-ink)]/10">
+                <AiLogo variant="prism" className="h-[22px] w-[22px]" />
+              </div>
+              <div className="min-w-0">
+                <h2 id="ai-assistant-title" className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--fs-hero-ink)]">
+                  {tr('KI-Finanzassistent')}
+                </h2>
+                <p className="mt-0.5 flex items-start sm:items-center gap-1.5 text-[12px] leading-snug text-[var(--fs-hero-ink)]/85">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0 text-[var(--fs-hero-accent)]" />
+                  <span>
+                    {isConnected
+                      ? tr('Verbindung aktiv · Keine Speicherung im Browser', 'Connection active · Not stored in browser')
+                      : tr('Keine Speicherung im Browser · Nur auf Anfrage gesendet', 'Not stored in browser · Sent only on request')}
+                  </span>
                 </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setShowConfig((v) => !v)}
+                title={tr('Verbindung konfigurieren')}
+                aria-label={tr('Verbindung konfigurieren')}
+                className={[
+                  'relative cursor-pointer rounded-lg p-2 transition-colors',
+                  showConfig
+                    ? 'bg-[var(--fs-hero-ink)]/15 text-[var(--fs-hero-accent)]'
+                    : 'text-[var(--fs-hero-muted)] hover:bg-[var(--fs-hero-ink)]/10 hover:text-[var(--fs-hero-ink)]',
+                ].join(' ')}
+              >
+                <Settings2 className="h-4 w-4" />
+                {isConnected && (
+                  <span
+                    aria-hidden="true"
+                    className="fs-pop-in absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--fs-chart-up)] ring-2 ring-[var(--fs-hero-bg)]"
+                  />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={tr('Schließen')}
+                className="cursor-pointer rounded-lg p-2 text-[var(--fs-hero-muted)] transition-colors hover:bg-[var(--fs-hero-ink)]/10 hover:text-[var(--fs-hero-ink)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Steps */}
+          <ol className="relative mt-4 flex items-center justify-between gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12px]">
+            {steps.map((label, i) => {
+              const n = i + 1;
+              const done = n < currentStep;
+              const active = n === currentStep;
+              return (
+                <li
+                  key={label}
+                  className={[
+                    'flex items-center gap-1.5 sm:gap-2 shrink-0',
+                    n < steps.length ? 'sm:flex-1 sm:min-w-0' : '',
+                  ].join(' ')}
+                  aria-current={active ? 'step' : undefined}
+                >
+                  <span
+                    className={[
+                      'grid h-5 w-5 sm:h-5.5 sm:w-5.5 shrink-0 place-items-center rounded-full text-[10.5px] sm:text-[11px] font-semibold transition-colors duration-300',
+                      done
+                        ? 'bg-[var(--fs-chart-up)] text-[var(--fs-hero-bg)]'
+                        : active
+                          ? 'fs-step-active bg-[var(--fs-hero-accent)] text-[var(--fs-hero-bg)]'
+                          : 'border border-[var(--fs-hero-border)] text-[var(--fs-hero-ink)]/70',
+                    ].join(' ')}
+                  >
+                    {done ? <Check className="h-3 w-3" /> : n}
+                  </span>
+                  <span
+                    className={[
+                      'whitespace-nowrap transition-colors duration-300',
+                      done || active ? 'font-medium text-[var(--fs-hero-ink)]' : 'text-[var(--fs-hero-ink)]/70',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </span>
+                  {n < steps.length && (
+                    <span aria-hidden="true" className="relative mx-1 hidden h-px flex-1 overflow-hidden bg-[var(--fs-hero-border)] sm:block">
+                      <span
+                        className={[
+                          'absolute inset-y-0 left-0 bg-[var(--fs-chart-up)] transition-[width] duration-500 ease-out',
+                          done ? 'w-full' : 'w-0',
+                        ].join(' ')}
+                      />
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div
+            ref={messagesScrollRef}
+            className="fs-scroll min-h-0 flex-1 space-y-5 overflow-y-auto p-6"
+          >
+            {/* Mode Switch */}
+            <div
+              style={{ animationDelay: '60ms' }}
+              className="fs-stagger space-y-2"
+            >
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)]/70 p-1">
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={onForgetCredentials}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--fs-neg)]/40 text-[var(--fs-neg)] text-[12.5px] font-medium hover:bg-[var(--fs-neg-soft)] cursor-pointer"
+                  aria-pressed={mode === 'plan'}
+                  onClick={() => onModeChange('plan')}
+                  className={[
+                    'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-medium transition-all duration-200 disabled:opacity-60',
+                    mode === 'plan'
+                      ? 'fs-btn-lift bg-[var(--fs-accent)] text-[var(--fs-surface)]'
+                      : 'text-[var(--fs-ink-2)] hover:bg-[var(--fs-surface)] hover:text-[var(--fs-ink)]',
+                  ].join(' ')}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>{tr("Gespeicherten Zugang löschen")}</span>
+                  <LineChart className="h-3.5 w-3.5" />
+                  <span className="truncate">{tr('Dashboard-Analyse')}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={mode === 'research'}
+                  onClick={() => onModeChange('research')}
+                  className={[
+                    'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-medium transition-all duration-200 disabled:opacity-60',
+                    mode === 'research'
+                      ? 'fs-btn-lift bg-[var(--fs-accent)] text-[var(--fs-surface)]'
+                      : 'text-[var(--fs-ink-2)] hover:bg-[var(--fs-surface)] hover:text-[var(--fs-ink)]',
+                  ].join(' ')}
+                >
+                  <Search className="h-3.5 w-3.5" />
+                  <span className="truncate">{tr('Unternehmensrecherche')}</span>
                 </button>
               </div>
-            ) : (
-              <div className="space-y-2.5 text-[12.5px]">
-                <p className="text-[var(--fs-ink-3)] leading-relaxed">
-                  {tr("Geben Sie die HTTPS-Endpunktadresse sowie Benutzername und Passwort Ihres eigenen Analysedienstes ein. Zugangsdaten werden nicht im Browser gespeichert.")}
-                </p>
-                <div>
-                  <label htmlFor="cfg-url" className="block font-medium text-[var(--fs-ink)] mb-1">
-                    {tr("Endpunkt-URL (HTTPS)")}
-                  </label>
-                  <input
-                    id="cfg-url"
-                    type="url"
-                    autoComplete="off"
-                    value={creds.url}
-                    onChange={(e) => onCredsChange({ ...creds, url: e.target.value })}
-                    placeholder="https://…/webhook/…/chat"
-                    className="w-full rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] px-3 py-2 text-[12.5px] text-[var(--fs-ink)] font-mono-num"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label htmlFor="cfg-user" className="block font-medium text-[var(--fs-ink)] mb-1">
-                      {tr("Benutzername")}
-                    </label>
-                    <input
-                      id="cfg-user"
-                      type="text"
-                      autoComplete="off"
-                      value={creds.user}
-                      onChange={(e) => onCredsChange({ ...creds, user: e.target.value })}
-                      className="w-full rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] px-3 py-2 text-[12.5px] text-[var(--fs-ink)]"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="cfg-pw" className="block font-medium text-[var(--fs-ink)] mb-1">
-                      {tr("Passwort")}
-                    </label>
-                    <input
-                      id="cfg-pw"
-                      type="password"
-                      autoComplete="off"
-                      value={creds.pw}
-                      onChange={(e) => onCredsChange({ ...creds, pw: e.target.value })}
-                      className="w-full rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] px-3 py-2 text-[12.5px] text-[var(--fs-ink)]"
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  {runtime.mode === 'python' ? (
-                    <label className="inline-flex items-center gap-2 text-[var(--fs-ink-2)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={creds.remember}
-                        onChange={(e) => onCredsChange({ ...creds, remember: e.target.checked })}
-                        className="rounded border-[var(--fs-line-strong)]"
-                      />
-                      <span>{tr("Nach erfolgreicher Anfrage sicher unter Windows speichern")}</span>
-                    </label>
-                  ) : (
-                    <span className="text-[11.5px] text-[var(--fs-ink-3)]">
-                      {tr("Sitzungsweit nur im Arbeitsspeicher gehalten")}
-                    </span>
-                  )}
+
+              {mode === 'research' && hasResearchResult && onOpenResearchPage && (
+                <div className="flex items-center justify-end text-[12px]">
                   <button
                     type="button"
-                    onClick={() => onCredsChange({ ...creds, url: '', user: '', pw: '' })}
-                    className="text-[12px] text-[var(--fs-ink-3)] hover:text-[var(--fs-neg)] cursor-pointer"
+                    onClick={onOpenResearchPage}
+                    className="inline-flex cursor-pointer items-center gap-1 font-medium text-[var(--fs-accent)] hover:underline"
                   >
-                    {tr("Felder leeren")}
+                    <span>{tr('Ansicht öffnen')}</span>
+                    <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Messages / Results Surface */}
-        <div
-          ref={messagesScrollRef}
-          className="relative z-10 min-h-0 flex-1 overflow-y-auto fs-scroll mx-5 my-3 px-5 py-4 space-y-4 rounded-xl border border-[var(--fs-line-strong)]/70 bg-[var(--fs-bg)] shadow-[inset_0_1px_4px_rgba(3,7,18,0.10)] dark:shadow-[inset_0_2px_10px_rgba(0,0,0,0.38)]"
-        >
-          {messages.length === 0 ? (
-            <div className="py-1 space-y-4">
-              <div className="space-y-1.5">
-                <h3 className="font-display text-[18px] font-semibold text-[var(--fs-ink)]">
-                  {mode === 'research'
-                    ? tr('Unternehmens- oder Marktrecherche starten')
-                    : tr('Fragen zum aktuellen Szenario stellen')}
-                </h3>
-                {mode === 'research' && (
-                  <p className="text-[13px] text-[var(--fs-ink-3)] leading-relaxed">
-                    {tr("Wählen Sie eine Beispielfrage oder geben Sie ein Unternehmen ein. Strukturierte Zahlen werden automatisch als Tabelle und Diagramm dargestellt.")}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-2.5">
-                {chips.map((chip, idx) => (
-                  <button
-                    key={`${mode}-${chip.label}`}
-                    type="button"
-                    onClick={() => onDraftChange(tr(chip.text))}
-                    style={{ animationDelay: `${70 + idx * 55}ms` }}
-                    className="fs-nav-cascade group text-left px-4 py-3 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface)] hover:border-[var(--fs-accent)] hover:bg-[var(--fs-accent-soft)]/50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 cursor-pointer"
-                  >
-                    <div className="text-[13.5px] font-medium italic text-[var(--fs-ink)] group-hover:text-[var(--fs-accent)] transition-colors">
-                      {tr(chip.label)}
-                    </div>
-                    <div className="text-[12px] italic text-[var(--fs-ink-3)] line-clamp-1 mt-0.5">
-                      {tr(chip.text)}
-                    </div>
-                  </button>
-                ))}
-              </div>
+              )}
             </div>
-          ) : (
-            messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={[
-                  'fs-msg-in rounded-xl border p-4 space-y-2',
-                  msg.role === 'user'
-                    ? 'bg-[var(--fs-surface-2)] border-[var(--fs-line-strong)]/70 ml-10'
-                    : msg.role === 'error'
-                    ? 'bg-[var(--fs-neg-soft)] border-[var(--fs-neg)]/30 text-[var(--fs-neg)]'
-                    : 'bg-[var(--fs-surface)] border-[var(--fs-line-strong)]/80 shadow-sm mr-2',
-                ].join(' ')}
-              >
-                <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--fs-ink-3)]">
-                  <span className="font-medium text-[var(--fs-ink-2)]">
-                    {msg.role === 'user'
-                      ? tr('Ihre Anfrage')
-                      : msg.role === 'error'
-                      ? tr('Hinweis')
-                      : 'FinSight AI'}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span>{msg.timestamp}</span>
-                    {msg.role === 'assistant' && (
-                      <button
-                        type="button"
-                        onClick={() => handleCopyMessage(msg.id, msg.text)}
-                        className="inline-flex items-center gap-1 text-[var(--fs-ink-3)] hover:text-[var(--fs-accent)] cursor-pointer"
-                        title={tr("Antwort kopieren")}
-                      >
-                        {copiedId === msg.id ? (
-                          <>
-                            <Check className="w-3 h-3 text-[var(--fs-pos)]" />
-                            <span className="text-[var(--fs-pos)]">{tr("Kopiert")}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3" />
-                            <span>{tr("Kopieren")}</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
+
+            {/* Connection Config Drawer */}
+            {showConfig && (
+              <div className="fs-stagger space-y-3 rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)]/70 p-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[13.5px] font-semibold text-[var(--fs-ink)]">
+                    {tr('Verbindung konfigurieren')}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowConfig(false)}
+                    className="cursor-pointer text-[12px] text-[var(--fs-ink-3)] transition-colors hover:text-[var(--fs-ink)]"
+                  >
+                    {tr('Ausblenden')}
+                  </button>
                 </div>
 
-                {msg.role === 'assistant' ? (
-                  <RichMessage
-                    text={msg.text}
-                    structuredData={msg.structuredData}
-                    compact={false}
-                  />
-                ) : msg.role === 'error' ? (
-                  <div className="flex items-start gap-2 text-[13px]">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <p className="leading-relaxed">{msg.text}</p>
+                {stored ? (
+                  <div className="space-y-3 text-[13px]">
+                    <div className="flex items-center gap-2 rounded-xl border border-[var(--fs-pos)]/25 bg-[var(--fs-pos-soft)] p-3 text-[12.5px] font-medium text-[var(--fs-pos)]">
+                      <Check className="h-4 w-4 shrink-0" />
+                      <span>{tr('Gesicherter Zugang ist aktiv und bereit für Anfragen.')}</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={onForgetCredentials}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--fs-neg)]/40 px-3 py-1.5 text-[12.5px] font-medium text-[var(--fs-neg)] transition-colors hover:bg-[var(--fs-neg-soft)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{tr('Gespeicherten Zugang löschen')}</span>
+                    </button>
                   </div>
                 ) : (
-                  <p className="text-[13.5px] text-[var(--fs-ink)] whitespace-pre-wrap leading-relaxed">
-                    {msg.text}
-                  </p>
+                  <div className="space-y-3 text-[12.5px]">
+                    <p className="leading-relaxed text-[var(--fs-ink-3)]">
+                      {tr('Geben Sie die HTTPS-Endpunktadresse sowie Benutzername und Passwort Ihres eigenen Analysedienstes ein. Zugangsdaten werden nicht im Browser gespeichert.')}
+                    </p>
+                    <div>
+                      <label htmlFor="cfg-url" className="mb-1 block font-medium text-[var(--fs-ink-2)]">
+                        {tr('Endpunkt-URL (HTTPS)')}
+                      </label>
+                      <input
+                        id="cfg-url"
+                        type="url"
+                        autoComplete="off"
+                        value={creds.url}
+                        onChange={(e) => onCredsChange({ ...creds, url: e.target.value })}
+                        placeholder="https://…/webhook/…/chat"
+                        className="fs-field w-full rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 font-mono-num text-[12.5px] text-[var(--fs-ink)]"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="cfg-user" className="mb-1 block font-medium text-[var(--fs-ink-2)]">
+                          {tr('Benutzername')}
+                        </label>
+                        <input
+                          id="cfg-user"
+                          type="text"
+                          autoComplete="off"
+                          value={creds.user}
+                          onChange={(e) => onCredsChange({ ...creds, user: e.target.value })}
+                          className="fs-field w-full rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[12.5px] text-[var(--fs-ink)]"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="cfg-pw" className="mb-1 block font-medium text-[var(--fs-ink-2)]">
+                          {tr('Passwort')}
+                        </label>
+                        <input
+                          id="cfg-pw"
+                          type="password"
+                          autoComplete="off"
+                          value={creds.pw}
+                          onChange={(e) => onCredsChange({ ...creds, pw: e.target.value })}
+                          className="fs-field w-full rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[12.5px] text-[var(--fs-ink)]"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      {runtime.mode === 'python' ? (
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-[var(--fs-ink-2)]">
+                          <input
+                            type="checkbox"
+                            checked={creds.remember}
+                            onChange={(e) => onCredsChange({ ...creds, remember: e.target.checked })}
+                            className="rounded border-[var(--fs-line-strong)]"
+                          />
+                          <span>{tr('Nach erfolgreicher Anfrage sicher unter Windows speichern')}</span>
+                        </label>
+                      ) : (
+                        <span className="text-[11.5px] text-[var(--fs-ink-3)]">
+                          {tr('Sitzungsweit nur im Arbeitsspeicher gehalten')}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onCredsChange({ ...creds, url: '', user: '', pw: '' })}
+                        className="cursor-pointer text-[12px] text-[var(--fs-ink-3)] transition-colors hover:text-[var(--fs-neg)]"
+                      >
+                        {tr('Felder leeren')}
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
-            ))
-          )}
+            )}
 
-          {busy && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface-2)]/70 p-4 flex items-center gap-3 text-[13.5px] text-[var(--fs-ink)]"
-            >
-              <span className="inline-flex items-center gap-1 text-[var(--fs-accent)]" aria-hidden="true">
-                <span className="w-1.5 h-1.5 rounded-full bg-current fs-dot-1" />
-                <span className="w-1.5 h-1.5 rounded-full bg-current fs-dot-2" />
-                <span className="w-1.5 h-1.5 rounded-full bg-current fs-dot-3" />
-              </span>
-              <span className="font-medium">{tr("Analyse läuft …")}</span>
-            </div>
-          )}
+            {/* Messages or Staggered Suggestion Cards */}
+            {messages.length === 0 ? (
+              <div
+                style={{ animationDelay: '110ms' }}
+                className="fs-stagger space-y-3 rounded-xl border-2 border-dashed border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)]/40 p-5"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="fs-upload-float grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--fs-accent-soft)]">
+                    <AiLogo variant="prism" className="h-[22px] w-[22px]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-[15.5px] font-semibold text-[var(--fs-ink)]">
+                      {mode === 'research'
+                        ? tr('Unternehmens- oder Marktrecherche starten')
+                        : tr('Fragen zum aktuellen Szenario stellen')}
+                    </h3>
+                    <p className="mt-0.5 text-[12.5px] leading-relaxed text-[var(--fs-ink-3)]">
+                      {mode === 'research'
+                        ? tr('Wählen Sie eine Beispielfrage oder geben Sie ein Unternehmen ein. Strukturierte Zahlen werden automatisch als Tabelle und Diagramm dargestellt.')
+                        : tr('Wählen Sie eine Beispielfrage oder formulieren Sie unten eine eigene Analysefrage.', 'Choose a sample question or enter your own analysis question below.')}
+                    </p>
+                  </div>
+                </div>
 
-        </div>
-
-        {/* Composer */}
-        <footer className="relative z-10 border-t border-[var(--fs-line)] px-5 py-3.5 space-y-2.5 bg-[var(--fs-surface)] rounded-b-2xl shrink-0">
-          {showPreview && (
-            <div className="fs-msg-in rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface-2)] p-3 space-y-1.5">
-              <div className="flex items-center justify-between text-[11.5px] font-medium text-[var(--fs-ink-2)]">
-                <span>{tr("Vorschau der übertragenen Daten")}</span>
-                <button
-                  type="button"
-                  onClick={handleCopyPreview}
-                  className="text-[var(--fs-accent)] hover:underline cursor-pointer"
-                >
-                  {copiedPreview ? tr('Kopiert') : tr('Kopieren')}
-                </button>
+                <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+                  {chips.map((chip, idx) => {
+                    const labelText = typeof chip.label === 'string' ? tr(chip.label) : tr(chip.label.de, chip.label.en);
+                    const promptText = typeof chip.text === 'string' ? tr(chip.text) : tr(chip.text.de, chip.text.en);
+                    const chipKey = typeof chip.label === 'string' ? chip.label : chip.label.de;
+                    return (
+                      <button
+                        key={`${mode}-${chipKey}`}
+                        type="button"
+                        onClick={() => onDraftChange(promptText)}
+                        style={{ animationDelay: `${150 + idx * 45}ms` }}
+                        className="fs-stagger fs-btn-lift group flex flex-col cursor-pointer rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] px-3.5 py-3 text-left transition-colors hover:border-[var(--fs-accent)]"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-[var(--fs-ink)] transition-colors group-hover:text-[var(--fs-accent)]">
+                          <span className="truncate">{labelText}</span>
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--fs-ink-3)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[var(--fs-accent)]" />
+                        </div>
+                        <div className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-[var(--fs-ink-3)]">
+                          {promptText}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <pre className="text-[11px] font-mono-num text-[var(--fs-ink-3)] max-h-28 overflow-y-auto whitespace-pre-wrap break-words">
-                {previewText}
-              </pre>
-            </div>
-          )}
+            ) : (
+              <div className="space-y-3">
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={[
+                      'space-y-2 rounded-xl border p-4',
+                      msg.role === 'user'
+                        ? 'fs-stagger ml-8 border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)]'
+                        : msg.role === 'error'
+                          ? 'fs-shake border-[var(--fs-neg)]/25 bg-[var(--fs-neg-soft)] text-[var(--fs-neg)]'
+                          : 'fs-stagger mr-2 border-[var(--fs-pos)]/30 bg-[var(--fs-surface)]',
+                    ].join(' ')}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--fs-ink-3)]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[var(--fs-ink-2)]">
+                        {msg.role === 'assistant' && (
+                          <span className="fs-pop-in inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--fs-pos-soft)] text-[var(--fs-pos)]">
+                            <Check className="h-2.5 w-2.5" />
+                          </span>
+                        )}
+                        {msg.role === 'user'
+                          ? tr('Ihre Anfrage')
+                          : msg.role === 'error'
+                            ? tr('Hinweis')
+                            : 'FinSight AI'}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span>{msg.timestamp}</span>
+                        {msg.role === 'assistant' && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyMessage(msg.id, msg.text)}
+                            className="inline-flex cursor-pointer items-center gap-1 text-[var(--fs-ink-3)] transition-colors hover:text-[var(--fs-accent)]"
+                            title={tr('Antwort kopieren')}
+                          >
+                            {copiedId === msg.id ? (
+                              <>
+                                <Check className="h-3 w-3 text-[var(--fs-pos)]" />
+                                <span className="text-[var(--fs-pos)]">{tr('Kopiert')}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                <span>{tr('Kopieren')}</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
-          <form onSubmit={handleSubmit} className="space-y-2.5">
-            <textarea
-              rows={2}
-              maxLength={1600}
-              disabled={busy}
-              value={draft}
-              onChange={(e) => onDraftChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  if (!busy && draft.trim()) onSend(draft.trim());
-                }
-              }}
-              placeholder={
-                mode === 'research'
-                  ? tr('Welches Unternehmen oder welche Wirtschaftsfrage möchten Sie analysieren?')
-                  : tr('Frage zum ausgewählten Szenario eingeben …')
-              }
-              className="w-full min-h-[68px] rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3.5 py-2.5 text-[13.5px] text-[var(--fs-ink)] placeholder:text-[var(--fs-ink-3)] resize-none transition-[border-color,box-shadow] duration-200 focus:border-[var(--fs-accent)] disabled:opacity-60"
-            />
+                    {msg.role === 'assistant' ? (
+                      <RichMessage
+                        text={msg.text}
+                        structuredData={msg.structuredData}
+                        compact={false}
+                      />
+                    ) : msg.role === 'error' ? (
+                      <div className="flex items-start gap-2 text-[12.5px]">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <p className="leading-relaxed">{msg.text}</p>
+                      </div>
+                    ) : (
+                      <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--fs-ink)]">
+                        {msg.text}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-3 text-[12px]">
-                <button
-                  type="button"
-                  onClick={() => setShowPreview((v) => !v)}
-                  className="text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)] transition-colors cursor-pointer"
-                >
-                  {showPreview ? tr('Vorschau schließen') : tr('Gesendete Daten prüfen')}
-                </button>
-                {messages.length > 0 && (
+            {busy && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="fs-stagger flex items-center gap-3 rounded-xl border border-[var(--fs-accent)]/30 bg-[var(--fs-accent-soft)]/50 p-4 text-[13px] text-[var(--fs-ink)]"
+              >
+                <span className="inline-flex items-center gap-1 text-[var(--fs-accent)]" aria-hidden="true">
+                  <span className="h-1.5 w-1.5 rounded-full bg-current fs-dot-1" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-current fs-dot-2" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-current fs-dot-3" />
+                </span>
+                <span className="font-medium">{tr('Analyse läuft …')}</span>
+              </div>
+            )}
+
+            {showPreview && (
+              <div className="fs-stagger space-y-1.5 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface-2)] p-4">
+                <div className="flex items-center justify-between text-[12px] font-medium text-[var(--fs-ink-2)]">
+                  <span>{tr('Vorschau der übertragenen Daten')}</span>
                   <button
                     type="button"
-                    disabled={busy}
-                    onClick={onNewChat}
-                    className="inline-flex items-center gap-1 text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)] transition-colors cursor-pointer"
+                    onClick={handleCopyPreview}
+                    className="cursor-pointer text-[var(--fs-accent)] hover:underline"
                   >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>{tr("Neuer Chat")}</span>
+                    {copiedPreview ? tr('Kopiert') : tr('Kopieren')}
                   </button>
-                )}
+                </div>
+                <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words font-mono-num text-[11px] text-[var(--fs-ink-3)]">
+                  {previewText}
+                </pre>
+              </div>
+            )}
+
+            {/* Composer Box styled like Excel's Live-Vorschau card */}
+            <div
+              style={{ animationDelay: '260ms' }}
+              className="fs-stagger rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface-2)] p-4 sm:p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2 text-[11.5px] font-medium text-[var(--fs-ink-3)]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="relative grid h-2 w-2 shrink-0 place-items-center">
+                    <span
+                      className={[
+                        'fs-live-ping absolute h-2 w-2 rounded-full',
+                        busy ? 'bg-[var(--fs-accent)]' : isConnected ? 'bg-[var(--fs-pos)]' : 'bg-[var(--fs-warn)]',
+                      ].join(' ')}
+                    />
+                    <span
+                      className={[
+                        'relative h-1.5 w-1.5 rounded-full',
+                        busy ? 'bg-[var(--fs-accent)]' : isConnected ? 'bg-[var(--fs-pos)]' : 'bg-[var(--fs-warn)]',
+                      ].join(' ')}
+                    />
+                  </span>
+                  <span className="truncate">{statusMessage}</span>
+                </div>
+                <span className="shrink-0 font-mono-num text-[11px] text-[var(--fs-ink-3)]">
+                  {draft.length}/1600
+                </span>
               </div>
 
+              <textarea
+                rows={5}
+                maxLength={1600}
+                disabled={busy}
+                value={draft}
+                onChange={(e) => onDraftChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    if (!busy && draft.trim()) onSend(draft.trim());
+                  }
+                }}
+                placeholder={
+                  mode === 'research'
+                    ? tr('Welches Unternehmen oder welche Wirtschaftsfrage möchten Sie analysieren?')
+                    : tr('Frage zum ausgewählten Szenario eingeben …')
+                }
+                className="fs-field fs-scroll w-full min-h-[132px] max-h-[280px] resize-y rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] px-4 py-3 text-[14px] leading-relaxed text-[var(--fs-ink)] placeholder:text-[var(--fs-ink-3)] disabled:opacity-60"
+              />
+            </div>
+          </div>
+
+          {/* Footer Actions matching ExcelImportModal */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[var(--fs-line)] bg-[var(--fs-surface)] px-6 py-4">
+            <div className="flex items-center gap-3 text-[12.5px]">
+              <button
+                type="button"
+                onClick={() => setShowPreview((v) => !v)}
+                className="cursor-pointer font-medium text-[var(--fs-ink-3)] transition-colors hover:text-[var(--fs-ink)]"
+              >
+                {showPreview ? tr('Vorschau schließen') : tr('Gesendete Daten prüfen')}
+              </button>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onNewChat}
+                  className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-[var(--fs-ink-3)] transition-colors hover:text-[var(--fs-neg)]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{tr('Neuer Chat')}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="cursor-pointer rounded-xl border border-[var(--fs-line-strong)] px-4 py-2 text-[13px] font-medium text-[var(--fs-ink-2)] transition-colors hover:bg-[var(--fs-surface-2)] hover:text-[var(--fs-ink)]"
+              >
+                {tr('Abbrechen')}
+              </button>
               <button
                 type="submit"
                 disabled={busy || !draft.trim()}
-                className="group relative overflow-hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:hover:translate-y-0"
+                className="fs-btn-lift group inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--fs-accent)] px-4 py-2 text-[13px] font-medium text-[var(--fs-surface)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-                />
-                <Send className="relative w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                <span className="relative">{busy ? tr('Analyse läuft …') : tr('Analyse starten')}</span>
+                <Send className="h-3.5 w-3.5" />
+                <span>{busy ? tr('Analyse läuft …') : tr('Analyse starten')}</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </button>
             </div>
-          </form>
-        </footer>
+          </div>
+        </form>
       </aside>
     </div>
   );

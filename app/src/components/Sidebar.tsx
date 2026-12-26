@@ -1,5 +1,5 @@
 import { tr } from '@/lib/i18n';
-import type React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import {
   LayoutDashboard,
@@ -58,15 +58,33 @@ export function Sidebar({
   onToggleCollapse,
   onCloseMobile,
 }: SidebarProps) {
+  const [closing, setClosing] = useState(false);
+  const wasOpenRef = useRef(mobileOpen);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      wasOpenRef.current = true;
+      setClosing(false);
+      return;
+    }
+    if (!wasOpenRef.current) return;
+    wasOpenRef.current = false;
+    setClosing(true);
+    const timer = window.setTimeout(() => setClosing(false), 400);
+    return () => window.clearTimeout(timer);
+  }, [mobileOpen]);
+
+  const showMobileEffects = mobileOpen || closing;
+
   return (
     <>
       {/* Animated blurred backdrop */}
       <div
         className={[
-          'fixed inset-0 z-40 lg:hidden no-print transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+          'fixed inset-0 z-40 lg:hidden no-print transition-all',
           mobileOpen
-            ? 'opacity-100 bg-slate-950/65 backdrop-blur-[6px] pointer-events-auto'
-            : 'opacity-0 bg-slate-950/0 backdrop-blur-none pointer-events-none',
+            ? 'duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-100 bg-slate-950/65 backdrop-blur-[6px] pointer-events-auto'
+            : 'duration-[340ms] ease-[cubic-bezier(0.4,0,1,1)] opacity-0 bg-slate-950/0 backdrop-blur-none pointer-events-none',
         ].join(' ')}
         onClick={onCloseMobile}
         aria-hidden="true"
@@ -76,27 +94,35 @@ export function Sidebar({
         aria-label={tr("Hauptnavigation")}
         className={[
           'no-print fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen flex flex-col border-r overflow-hidden shrink-0',
-          'transition-[width,transform,box-shadow] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
+          mobileOpen
+            ? 'transition-[width,transform,box-shadow] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] translate-x-0 shadow-[0_24px_80px_-12px_rgba(3,7,18,0.85)]'
+            : 'transition-[width,transform,box-shadow] duration-[360ms] ease-[cubic-bezier(0.32,0.72,0,1)] -translate-x-full lg:translate-x-0 shadow-none',
           'bg-[var(--fs-sidebar)] border-[var(--fs-sidebar-border)] text-[var(--fs-sidebar-ink)]',
           collapsed ? 'lg:w-[74px]' : 'lg:w-[248px]',
           'w-[272px]',
-          mobileOpen
-            ? 'translate-x-0 shadow-[0_24px_80px_-12px_rgba(3,7,18,0.85)]'
-            : '-translate-x-full lg:translate-x-0 shadow-none',
         ].join(' ')}
       >
-        {/* Subtle luminous sweep along right edge when mobile drawer opens */}
-        {mobileOpen && (
+        {/* Subtle luminous sweep along right edge when mobile drawer opens or closes */}
+        {showMobileEffects && (
           <>
             <div
               aria-hidden="true"
               className="lg:hidden pointer-events-none absolute inset-y-0 right-0 w-[1.5px] overflow-hidden z-20"
             >
-              <div className="fs-drawer-edge h-1/2 w-full bg-gradient-to-b from-transparent via-[#7f9cff] to-transparent" />
+              <div
+                key={mobileOpen ? 'edge-open' : 'edge-close'}
+                className={[
+                  'h-1/2 w-full bg-gradient-to-b from-transparent via-[#7f9cff] to-transparent',
+                  mobileOpen ? 'fs-drawer-edge' : 'fs-drawer-edge-out',
+                ].join(' ')}
+              />
             </div>
             <div
               aria-hidden="true"
-              className="lg:hidden pointer-events-none absolute -top-20 -left-16 h-56 w-56 rounded-full bg-[#2748b8]/25 blur-3xl"
+              className={[
+                'lg:hidden pointer-events-none absolute -top-20 -left-16 h-56 w-56 rounded-full bg-[#2748b8]/25 blur-3xl transition-opacity duration-300',
+                mobileOpen ? 'opacity-100' : 'opacity-0',
+              ].join(' ')}
             />
           </>
         )}
@@ -141,7 +167,10 @@ export function Sidebar({
             onClick={onCloseMobile}
             title={tr("Menü schließen")}
             aria-label={tr("Menü schließen")}
-            className="lg:hidden absolute right-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 grid place-items-center group rounded-lg text-[var(--fs-sidebar-ink)]/85 hover:text-white hover:bg-white/[0.08] transition-all duration-200 cursor-pointer"
+            className={[
+              'lg:hidden absolute right-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 grid place-items-center group rounded-lg text-[var(--fs-sidebar-ink)]/85 hover:text-white hover:bg-white/[0.08] transition-all duration-200 cursor-pointer',
+              closing ? '-translate-x-1 opacity-0' : 'translate-x-0 opacity-100',
+            ].join(' ')}
           >
             <PanelLeftClose className="w-[17px] h-[17px] transition-transform duration-200 group-hover:-translate-x-0.5" />
           </button>
@@ -152,17 +181,26 @@ export function Sidebar({
           {NAV_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             const active = activePage === item.id;
+            const delay = mobileOpen
+              ? `${60 + idx * 42}ms`
+              : closing
+                ? `${(NAV_ITEMS.length - 1 - idx) * 26}ms`
+                : undefined;
             return (
               <a
-                key={`${item.id}-${mobileOpen ? 'open' : 'closed'}`}
+                key={`${item.id}-${mobileOpen ? 'open' : closing ? 'closing' : 'idle'}`}
                 href={'#'+PAGE_PATHS[item.id]}
                 onClick={onCloseMobile}
                 title={tr(item.label)}
                 aria-current={active ? 'page' : undefined}
-                style={mobileOpen ? { animationDelay: `${60 + idx * 42}ms` } : undefined}
+                style={delay ? { animationDelay: delay } : undefined}
                 className={[
                   'w-full flex items-center gap-3 rounded-lg text-[13.5px] font-medium whitespace-nowrap transition-[color,background-color,transform] duration-150 hover:translate-x-0.5 cursor-pointer',
-                  mobileOpen ? 'fs-nav-cascade lg:animate-none' : '',
+                  mobileOpen
+                    ? 'fs-nav-cascade lg:animate-none'
+                    : closing
+                      ? 'fs-nav-cascade-out lg:animate-none'
+                      : '',
                   collapsed ? 'lg:justify-center lg:px-0 lg:py-2.5 px-3 py-2.5' : 'px-3 py-2.5',
                   active
                     ? 'bg-[var(--fs-sidebar-active)] text-white'
@@ -184,7 +222,12 @@ export function Sidebar({
         </nav>
 
         {/* Footer controls */}
-        <div className="border-t border-[var(--fs-sidebar-border)] p-3 flex flex-col gap-2 shrink-0">
+        <div
+          className={[
+            'border-t border-[var(--fs-sidebar-border)] p-3 flex flex-col gap-2 shrink-0 transition-all duration-250 lg:opacity-100 lg:translate-x-0',
+            closing ? 'opacity-0 -translate-x-2' : 'opacity-100 translate-x-0',
+          ].join(' ')}
+        >
           <button
             type="button"
             onClick={onToggleCollapse}

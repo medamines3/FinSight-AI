@@ -35,6 +35,7 @@ import {
   kEur,
 } from '@/lib/finance';
 import { AnimatedNumber } from '@/components/AnimatedNumber';
+import { useChartFocus } from '@/hooks/useChartFocus';
 
 interface ReportsPageProps {
   companyName: string;
@@ -48,8 +49,8 @@ const COLORS = ['var(--fs-chart-total)', 'var(--fs-chart-up)', '#e0a448', 'var(-
 
 export function ReportsPage({ companyName, selectedScenario, rates, baseValues, importFileName }: ReportsPageProps) {
   const [showMethod, setShowMethod] = useState(false);
-  const [hoveredReportBar, setHoveredReportBar] = useState<string | null>(null);
-  const [hoveredCostName, setHoveredCostName] = useState<string | null>(null);
+  const reportBarFocus = useChartFocus<string>();
+  const costFocus = useChartFocus<string>();
 
   const custom = isCustomRates(rates, selectedScenario);
   const prior = calcPrior(baseValues);
@@ -324,8 +325,23 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
         </article>
 
         <article className="print-surface lg:col-span-4 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
-          <h2 className="text-[15.5px] font-semibold mb-1">{tr("EBITDA-Vergleich")}</h2>
-          <p className="text-[12px] text-[var(--fs-ink-3)] mb-2">{tr("in € je Szenario")}</p>
+          <div className="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <h2 className="text-[15.5px] font-semibold mb-0.5">{tr("EBITDA-Vergleich")}</h2>
+              <p className="text-[12px] text-[var(--fs-ink-3)]">{tr("in € je Szenario")}</p>
+            </div>
+            {reportBarFocus.pinned && (
+              <button
+                type="button"
+                onClick={reportBarFocus.clear}
+                title={tr('Auswahl lösen', 'Clear selection')}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--fs-surface-2)] ring-1 ring-[var(--fs-accent)]/60 text-[11px] font-medium text-[var(--fs-ink)] cursor-pointer hover:bg-[var(--fs-surface-2)]/80 shrink-0"
+              >
+                <span>{reportBarFocus.pinned}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+          </div>
           <div className="h-[210px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={ebitdaChartData} margin={{ top: 8, right: 8, left: 0, bottom: 2 }}>
@@ -348,17 +364,18 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
                   dataKey="EBITDA"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={36}
-                  onMouseLeave={() => setHoveredReportBar(null)}
+                  onMouseLeave={reportBarFocus.clearHover}
                 >
                   {ebitdaChartData.map((d, i) => {
-                    const isMatch = hoveredReportBar === null || hoveredReportBar === d.name;
-                    const isHighlighted = hoveredReportBar === d.name;
+                    const isMatch = !reportBarFocus.isDimmed(d.name);
+                    const isHighlighted = reportBarFocus.isActive(d.name);
                     return (
                       <Cell
                         key={i}
                         fill={d.EBITDA < 0 ? 'var(--fs-chart-down)' : 'var(--fs-chart-total)'}
                         fillOpacity={isMatch ? 1 : 0.2}
-                        onMouseEnter={() => setHoveredReportBar(d.name)}
+                        onClick={() => reportBarFocus.toggle(d.name)}
+                        onMouseEnter={() => reportBarFocus.setHovered(d.name)}
                         style={{
                           transition: 'fill-opacity 220ms ease, filter 220ms ease',
                           filter: isHighlighted ? 'brightness(1.14) saturate(1.2)' : 'none',
@@ -391,17 +408,18 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
                   outerRadius={68}
                   paddingAngle={2}
                   stroke="none"
-                  onMouseLeave={() => setHoveredCostName(null)}
+                  onMouseLeave={costFocus.clearHover}
                 >
                   {costDist.map((entry, idx) => {
-                    const isMatch = hoveredCostName === null || hoveredCostName === entry.name;
-                    const isHighlighted = hoveredCostName === entry.name;
+                    const isMatch = !costFocus.isDimmed(entry.name);
+                    const isHighlighted = costFocus.isActive(entry.name);
                     return (
                       <Cell
                         key={idx}
                         fill={entry.color}
                         fillOpacity={isMatch ? 1 : 0.22}
-                        onMouseEnter={() => setHoveredCostName(entry.name)}
+                        onClick={() => costFocus.toggle(entry.name)}
+                        onMouseEnter={() => costFocus.setHovered(entry.name)}
                         style={{
                           transformOrigin: '50% 50%',
                           transformBox: 'view-box',
@@ -438,26 +456,38 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
           </div>
           <div
             className="w-full space-y-1 mt-1 text-[11.5px]"
-            onMouseLeave={() => setHoveredCostName(null)}
+            onMouseLeave={costFocus.clearHover}
           >
             {costDist.map((c) => {
-              const isActive = hoveredCostName === c.name;
-              const isDimmed = hoveredCostName !== null && !isActive;
+              const isActive = costFocus.isActive(c.name);
+              const isPinned = costFocus.isPinned(c.name);
+              const isDimmed = costFocus.isDimmed(c.name);
               return (
                 <div
                   key={c.name}
                   role="button"
                   tabIndex={0}
-                  onMouseEnter={() => setHoveredCostName(c.name)}
-                  onMouseLeave={() => setHoveredCostName(null)}
-                  onFocus={() => setHoveredCostName(c.name)}
-                  onBlur={() => setHoveredCostName(null)}
+                  aria-pressed={isPinned}
+                  title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
+                  onClick={() => costFocus.toggle(c.name)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      costFocus.toggle(c.name);
+                    }
+                  }}
+                  onMouseEnter={() => costFocus.setHovered(c.name)}
+                  onMouseLeave={costFocus.clearHover}
+                  onFocus={() => costFocus.setHovered(c.name)}
+                  onBlur={costFocus.clearHover}
                   className={[
                     'flex items-center justify-between px-2 py-1 -mx-2 rounded-md cursor-pointer transition-all duration-200',
-                    isActive
+                    isPinned
+                      ? 'bg-[var(--fs-surface-2)] font-semibold ring-1 ring-[var(--fs-accent)]/60 shadow-sm'
+                      : isActive
                       ? 'bg-[var(--fs-surface-2)] font-semibold'
                       : isDimmed
-                      ? 'opacity-40'
+                      ? 'opacity-40 hover:opacity-75'
                       : 'hover:bg-[var(--fs-surface-2)]/60',
                   ].join(' ')}
                 >

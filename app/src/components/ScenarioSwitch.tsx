@@ -6,6 +6,8 @@ interface ScenarioSwitchProps {
   selected: ScenarioIndex;
   onSelect: (index: ScenarioIndex) => void;
   compact?: boolean;
+  fullWidth?: boolean;
+  className?: string;
 }
 
 const SCENARIO_STYLES: Record<
@@ -26,12 +28,23 @@ const SCENARIO_STYLES: Record<
   },
 };
 
-export function ScenarioSwitch({ selected, onSelect, compact = false }: ScenarioSwitchProps) {
+export function ScenarioSwitch({
+  selected,
+  onSelect,
+  compact = false,
+  fullWidth = false,
+  className = '',
+}: ScenarioSwitchProps) {
   return (
     <div
       role="group"
       aria-label={tr("Szenario wählen")}
-      className="inline-flex items-center p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 shrink-0"
+      className={[
+        fullWidth
+          ? 'grid grid-cols-3 items-stretch h-10 w-full p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5'
+          : 'inline-flex items-center p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 shrink-0',
+        className,
+      ].join(' ')}
     >
       {SCENARIO_TITLES.map((title, idx) => {
         const active = selected === idx;
@@ -43,12 +56,16 @@ export function ScenarioSwitch({ selected, onSelect, compact = false }: Scenario
             aria-pressed={active}
             onClick={() => onSelect(idx as ScenarioIndex)}
             className={[
-              'rounded-lg font-medium whitespace-nowrap transition-all duration-200 cursor-pointer',
-              compact ? 'px-3 py-1.5 text-[12.5px]' : 'px-4 py-2 text-[13px]',
+              'rounded-lg font-medium whitespace-nowrap transition-all duration-200 cursor-pointer flex items-center justify-center',
+              fullWidth
+                ? 'h-full px-1.5 text-[12.5px] min-w-0'
+                : compact
+                  ? 'px-3 py-1.5 text-[12.5px]'
+                  : 'px-4 py-2 text-[13px]',
               active ? style.active : style.inactive,
             ].join(' ')}
           >
-            {title}
+            <span className="truncate">{title}</span>
           </button>
         );
       })}
