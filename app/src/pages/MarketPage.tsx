@@ -55,7 +55,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
       revenueMio: prior[0] / 1_000_000,
       ebitdaMarginPct: Number(prior[7].toFixed(2)),
       growthPct: 0,
-      sourceLabel: importFileName ? `Importiert: ${importFileName}` : 'Demonstrationsdaten (internes Modell)',
+      sourceLabel: importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demonstrationsdaten (internes Modell)',
       isDemo: true,
     },
     {
@@ -64,7 +64,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
       revenueMio: planBase[0] / 1_000_000,
       ebitdaMarginPct: Number(planBase[7].toFixed(2)),
       growthPct: DEFAULT_RATES[1][0],
-      sourceLabel: importFileName ? `Importiert: ${importFileName}` : 'Demonstrationsdaten (internes Modell)',
+      sourceLabel: importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demonstrationsdaten (internes Modell)',
       isDemo: true,
     },
   ];

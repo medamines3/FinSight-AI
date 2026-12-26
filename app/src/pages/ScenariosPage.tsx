@@ -107,7 +107,7 @@ export function ScenariosPage({
           </h1>
           <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
             Direktvergleich zwischen Optimistisch, Basis und Pessimistisch ·{' '}
-            {importFileName ? `Importiert: ${importFileName}` : 'Demonstrationsdaten 2027'}
+            {importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demonstrationsdaten 2027'}
           </p>
         </div>
         <ScenarioSwitch selected={selectedScenario} onSelect={onSelectScenario} compact />
@@ -221,7 +221,6 @@ export function ScenariosPage({
             rates={rates}
             onChange={onRateChange}
             onReset={onResetRates}
-            isCustom={custom}
             title="Annahmen anpassen"
             subtitle="Alle Grafiken und Tabellen werden in Echtzeit aktualisiert"
           />

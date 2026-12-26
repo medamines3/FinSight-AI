@@ -139,7 +139,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
           </h1>
           <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
             {companyName} · Aktives Szenario: {scenarioLabel} ·{' '}
-            {importFileName ? `Importiert: ${importFileName}` : 'Demonstrationsdaten 2026 / 2027'}
+            {importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demonstrationsdaten 2026 / 2027'}
           </p>
         </div>
 
@@ -540,7 +540,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
 
             <div className="space-y-2">
               <div className="font-semibold text-[var(--fs-ink)]">
-                Ausgangswerte 2026 ({importFileName ? `Importiert: ${importFileName}` : 'Demo'})
+                Ausgangswerte 2026 ({importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demo'})
               </div>
               <div className="grid grid-cols-2 gap-1.5 font-mono-num text-[12.5px]">
                 {LINE_NAMES.map((n, i) => (

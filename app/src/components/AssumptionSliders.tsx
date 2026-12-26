@@ -6,7 +6,7 @@ interface AssumptionSlidersProps {
   rates: RatesTuple;
   onChange: (index: number, value: number) => void;
   onReset: () => void;
-  isCustom: boolean;
+
   title?: string;
   subtitle?: string;
 }
@@ -15,10 +15,11 @@ export function AssumptionSliders({
   rates,
   onChange,
   onReset,
-  isCustom,
+
   title = 'Annahmen für 2027',
   subtitle = 'Veränderung gegenüber 2026 in %',
 }: AssumptionSlidersProps) {
+  const canReset = rates.some(v => v !== 0);
   return (
     <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col">
       <div className="flex items-start justify-between gap-3 mb-4">
@@ -28,11 +29,11 @@ export function AssumptionSliders({
         </div>
         <button
           type="button"
-          onClick={onReset}
-          disabled={!isCustom}
+          title="Alle Annahmen auf 0 % setzen" onClick={onReset}
+          disabled={!canReset}
           className={[
             'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer',
-            isCustom
+            canReset
               ? 'text-[var(--fs-accent)] hover:bg-[var(--fs-accent-soft)]'
               : 'text-[var(--fs-ink-3)] opacity-50 cursor-not-allowed',
           ].join(' ')}

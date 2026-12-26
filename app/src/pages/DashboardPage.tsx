@@ -19,7 +19,7 @@ import {
   Sparkles,
   Upload,
   Check,
-  Pencil,
+  Pencil, X,
   RotateCcw,
 } from 'lucide-react';
 import {
@@ -64,6 +64,7 @@ interface DashboardPageProps {
   aiBriefNote: string;
   onRequestAiBrief: () => void;
   baseValues: BaseTuple;
+  onClearImport: () => void;
   importFileName: string | null;
 }
 
@@ -91,7 +92,7 @@ export function DashboardPage({
   aiBriefNote,
   onRequestAiBrief,
   baseValues,
-  importFileName,
+  onClearImport, importFileName,
 }: DashboardPageProps) {
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(companyName);
@@ -101,6 +102,7 @@ export function DashboardPage({
   const [activeCostSlice, setActiveCostSlice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
+  const empty = baseValues.every(v => v === 0);
   const custom = isCustomRates(rates, selectedScenario);
   const compareBase = calcPrior(baseValues);
   const activeResult = calcYearProjection(rates, fiscalYear, baseValues);
@@ -114,7 +116,7 @@ export function DashboardPage({
     .slice(0, 2)
     .map((w) => w[0])
     .join('')
-    .toUpperCase() || 'FA';
+    .toUpperCase() || 'FS';
 
   const commitName = () => {
     const trimmed = draftName.trim().slice(0, 72);
@@ -262,7 +264,7 @@ export function DashboardPage({
             ) : (
               <div className="flex items-center gap-2 min-w-0">
                 <h1 className="text-[clamp(24px,2.6vw,34px)] font-bold tracking-tight text-[var(--fs-ink)] truncate">
-                  {companyName}
+                  {companyName || 'Finanzplanung'}
                 </h1>
                 <button
                   type="button"
@@ -293,9 +295,17 @@ export function DashboardPage({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--fs-ink-3)] mt-0.5">
               <span>Finanzplanung {fiscalYear}</span>
               <span aria-hidden="true">·</span>
-              <span className={importFileName ? 'text-[var(--fs-pos)] font-medium' : ''}>
-                {importFileName ? `Importiert: ${importFileName}` : 'Demonstrationsdaten'}
-              </span>
+              {importFileName ? (
+                <span className="inline-flex max-w-full items-center gap-1 text-[var(--fs-pos)] font-medium">
+                  <span className="truncate" title={importFileName}>Importiert: {importFileName}</span>
+                  <button type="button" onClick={onClearImport}
+                    aria-label="Import entfernen und Werte auf null setzen"
+                    title="Import entfernen und Werte auf null setzen"
+                    className="grid place-items-center size-6 shrink-0 rounded-full border border-current/30 hover:bg-[var(--fs-accent-soft)] hover:text-[var(--fs-neg)] focus-visible:outline-2 cursor-pointer">
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </span>
+              ) : <span>{empty ? 'Keine Daten' : 'Demonstrationsdaten'}</span>}
             </div>
           </div>
         </div>
@@ -410,7 +420,7 @@ export function DashboardPage({
             </div>
 
             <p className="font-display text-[clamp(19px,2vw,26px)] font-semibold leading-snug tracking-[-0.02em] text-balance text-white">
-              {aiBrief ? (
+              {empty ? 'Importieren Sie eine Datei, um die Finanzplanung zu starten.' : aiBrief ? (
                 aiBrief
               ) : fiscalYear === 2026 ? (
                 <>
@@ -457,7 +467,7 @@ export function DashboardPage({
           <button
             type="button"
             onClick={onRequestAiBrief}
-            disabled={aiBriefLoading}
+            disabled={empty || aiBriefLoading}
             className="no-print group relative overflow-hidden self-start lg:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-medium whitespace-nowrap shrink-0 bg-white/10 hover:bg-white/18 border border-white/20 text-white transition-all duration-200 hover:-translate-y-0.5 cursor-pointer disabled:opacity-60 disabled:cursor-wait disabled:hover:translate-y-0"
           >
             <span
@@ -595,7 +605,6 @@ export function DashboardPage({
             rates={rates}
             onChange={onRateChange}
             onReset={onResetRates}
-            isCustom={custom}
           />
         </div>
 

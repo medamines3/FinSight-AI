@@ -70,7 +70,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Company identity & planning state
-  const [companyName, setCompanyName] = useState('Automobilzulieferer NRW');
+  const [companyName, setCompanyName] = useState('');
   const [companyLogo, setCompanyLogo] = useState<string | null>(null);
   const [fiscalYear, setFiscalYear] = useState<FiscalYear>(2027);
   const [selectedScenario, setSelectedScenario] = useState<ScenarioIndex>(1);
@@ -186,7 +186,7 @@ export default function App() {
   };
 
   const handleResetRates = () => {
-    setRates([...DEFAULT_RATES[selectedScenario]] as RatesTuple);
+    setRates([0,0,0,0,0]);
     setAiBriefNote('');
   };
 
@@ -195,14 +195,23 @@ export default function App() {
   const activeBrief = aiBriefMap[briefKey] ?? null;
 
   const handleApplyExcelImport = (data: ExcelImportResult) => {
+    if (baseValues.every(v => v === 0)) handleSelectScenario(1);
     setBaseValues(data.baseValues);
-    if (data.companyName) setCompanyName(data.companyName);
+    const newName = data.companyName || data.fileName.replace(/\.(xlsx?|csv)$/i, '').replace(/_/g, ' ').trim().slice(0, 72);
+    if (companyName !== newName) setCompanyLogo(null);
+    setCompanyName(newName);
     setImportFileName(data.fileName);
     setAiBriefNote('');
   };
 
-  const handleResetToDemo = () => {
-    setBaseValues([...BASE_2026] as BaseTuple);
+  const handleClearImport = () => {
+    setBaseValues([0,0,0,0,0]);
+    setSelectedScenario(1);
+    setFiscalYear(2027);
+    handleResetRates();
+    setAiBriefMap({});
+    setCompanyName('');
+    setCompanyLogo(null);
     setImportFileName(null);
     setAiBriefNote('');
   };
@@ -538,7 +547,8 @@ export default function App() {
         {/* Main Content */}
         <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {activePage === 'dashboard' && (
-            <DashboardPage
+            <DashboardPage key={importFileName ?? "default"}
+              onClearImport={handleClearImport}
               companyName={companyName}
               companyLogo={companyLogo}
               onCompanyNameChange={setCompanyName}
@@ -603,7 +613,7 @@ export default function App() {
 
           {activePage === 'market' && (
             <MarketPage
-              companyName={companyName}
+              companyName={companyName || 'Finanzplanung'}
               baseValues={baseValues}
               importFileName={importFileName}
               onAskMarketResearch={(prompt) => {
@@ -616,7 +626,7 @@ export default function App() {
 
           {activePage === 'berichte' && (
             <ReportsPage
-              companyName={companyName}
+              companyName={companyName || 'Finanzplanung'}
               selectedScenario={selectedScenario}
               rates={rates}
               baseValues={baseValues}
@@ -661,13 +671,14 @@ export default function App() {
 
       {/* Client-side Excel / CSV Import Modal */}
       <ExcelImportModal
+        key={String(importOpen)}
         open={importOpen}
         onClose={() => setImportOpen(false)}
         currentBase={baseValues}
         currentCompanyName={companyName}
         activeImportName={importFileName}
         onApply={handleApplyExcelImport}
-        onResetToDemo={handleResetToDemo}
+        onClearImport={handleClearImport}
       />
     </div>
   );

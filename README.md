@@ -1,4 +1,4 @@
-# FinSight AI 2.0
+# FinSight AI 2.2
 
 **Interactive financial planning and company research** · German interface · English documentation
 
@@ -8,19 +8,19 @@ What happens to profit if energy costs rise? In this fictional supplier’s 2027
 
 ## Run the dashboard locally
 
-[Download FinSight_AI_2_0.py](https://github.com/medamines3/FinSight-AI/raw/refs/heads/main/FinSight_AI_2_0.py) and open a terminal in the download folder. The single file includes the interface. Python 3.13 is recommended. No npm installation or AI account is needed for local planning.
+[Download FinSight_AI_2_2.py](https://github.com/medamines3/FinSight-AI/raw/refs/heads/main/FinSight_AI_2_2.py) and open a terminal in the download folder. The single file includes the interface. Python 3.13 is recommended. No npm installation or AI account is needed for local planning.
 
 | Platform | Command |
 | --- | --- |
-| Windows | `py -3.13 FinSight_AI_2_0.py` |
-| macOS / Linux | `python3 FinSight_AI_2_0.py` |
+| Windows | `py -3.13 FinSight_AI_2_2.py` |
+| macOS / Linux | `python3 FinSight_AI_2_2.py` |
 
 Your browser opens a local address. Keep the terminal open. Press Ctrl+C to stop the server. [Version 1](FinSight_Studio.py) remains available.
 
 ## Try it in three steps
 
 1. Open **Szenarioanalyse** and compare the 2027 scenarios. The 2028 projection repeats the selected growth assumptions for another year.
-2. Select **Excel importieren** and load [sample input](examples/import.csv) or use the Excel template in the dialog. Check the five amounts before applying them. With the sample, 2027 base revenue becomes €6,240,000 and EBITDA becomes €2,176,000.
+2. Select **Excel importieren** and load [sample input](examples/import.csv) or use the Excel template in the dialog. Check the five amounts before applying them. With the sample, 2027 base revenue becomes €6,240,000 and EBITDA becomes €2,176,000. If the sheet has no company name, the dashboard uses the file name. Use **×** beside the file to clear the import, company name and logo and zero the figures. **Zurücksetzen** sets the assumptions to 0% while keeping the imported amounts.
 3. Explore **Sensitivitätsanalyse**, then open **Finanzberichte** to export CSV or print to PDF.
 
 | 2027 demo | Revenue | Operating costs | EBITDA | Margin |
@@ -43,6 +43,6 @@ Use trusted sample workbooks. Do not send confidential records or commit credent
 
 - [React and TypeScript interface](app/src) · [Financial calculations](app/src/lib/finance.ts) · [Python server](app/FinSight_AI_2_0.py)
 - From the repository root, run `node tests/finance.mjs` with Node 24 and `python examples/check.py` to check the scenarios.
-- To rebuild, enter `app` and run `npm ci --legacy-peer-deps`, then `npm run build`. Run `python FinSight_AI_2_0.py` there to serve the new build. Running `python pack.py` in that directory replaces the standalone file at the repository root.
+- To rebuild, enter `app` and run `npm ci --legacy-peer-deps`, then `npm run build`. Run `python FinSight_AI_2_0.py` there to serve the new build. Running `python pack.py` in that directory updates both standalone downloads at the repository root, including the older 2_0 link for compatibility.
 
 Created by Mohammed Amine Smali.

@@ -32,7 +32,7 @@ interface ExcelImportModalProps {
   currentCompanyName: string;
   activeImportName: string | null;
   onApply: (data: ExcelImportResult) => void;
-  onResetToDemo: () => void;
+  onClearImport: () => void;
 }
 
 const MATCHERS: readonly RegExp[] = [
@@ -149,7 +149,7 @@ export function ExcelImportModal({
   currentCompanyName,
   activeImportName,
   onApply,
-  onResetToDemo,
+  onClearImport,
 }: ExcelImportModalProps) {
   const [dragging, setDragging] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -195,7 +195,7 @@ export function ExcelImportModal({
     setDraftValues((prev) =>
       prev.map((p, idx) => (extracted.values[idx] !== null ? String(extracted.values[idx]) : p)),
     );
-    if (extracted.companyName) setDraftCompany(extracted.companyName);
+    setDraftCompany(extracted.companyName ?? '');
     setMatchedInfo(
       `${extracted.matchedCount} von 5 Positionen automatisch aus „${sheetName}“ erkannt. Bitte kurz prüfen und übernehmen.`,
     );
@@ -420,7 +420,7 @@ export function ExcelImportModal({
                 Unternehmensname
               </label>
               <input
-                id="imp-company"
+                id="imp-company" placeholder="Optional – sonst wird der Dateiname verwendet"
                 type="text"
                 maxLength={72}
                 value={draftCompany}
@@ -485,13 +485,13 @@ export function ExcelImportModal({
               <button
                 type="button"
                 onClick={() => {
-                  onResetToDemo();
+                  onClearImport();
                   onClose();
                 }}
                 className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--fs-ink-3)] hover:text-[var(--fs-neg)] cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Auf Demonstrationsdaten zurücksetzen</span>
+                <span>Import entfernen und Werte auf null setzen</span>
               </button>
             ) : (
               <span className="text-[12px] text-[var(--fs-ink-3)]">
