@@ -1,4 +1,6 @@
-import React from 'react';
+import { tr } from '@/lib/i18n';
+import type React from 'react';
+
 import {
   LayoutDashboard,
   GitCompareArrows,
@@ -19,6 +21,15 @@ export type PageId =
   | 'market'
   | 'berichte';
 
+export const PAGE_PATHS = {
+  dashboard: '/',
+  szenarien: '/szenarien',
+  sensitivitaet: '/sensitivitaet',
+  research: '/research',
+  market: '/market',
+  berichte: '/berichte',
+} as const satisfies Record<PageId, string>;
+
 export const NAV_ITEMS: Array<{
   id: PageId;
   label: string;
@@ -36,7 +47,6 @@ interface SidebarProps {
   activePage: PageId;
   collapsed: boolean;
   mobileOpen: boolean;
-  onNavigate: (page: PageId) => void;
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
 }
@@ -45,7 +55,6 @@ export function Sidebar({
   activePage,
   collapsed,
   mobileOpen,
-  onNavigate,
   onToggleCollapse,
   onCloseMobile,
 }: SidebarProps) {
@@ -64,7 +73,7 @@ export function Sidebar({
       />
 
       <aside
-        aria-label="Hauptnavigation"
+        aria-label={tr("Hauptnavigation")}
         className={[
           'no-print fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen flex flex-col border-r overflow-hidden shrink-0',
           'transition-[width,transform,box-shadow] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]',
@@ -99,9 +108,9 @@ export function Sidebar({
             collapsed ? 'lg:justify-center lg:px-0' : 'justify-between',
           ].join(' ')}
         >
-          <button
-            type="button"
-            onClick={() => onNavigate('dashboard')}
+          <a
+            href="#/"
+            onClick={onCloseMobile}
             className="flex items-center gap-3 text-left min-w-0 cursor-pointer group"
             title="FinSight AI"
           >
@@ -125,13 +134,13 @@ export function Sidebar({
             >
               FinSight AI
             </span>
-          </button>
+          </a>
 
           <button
             type="button"
             onClick={onCloseMobile}
-            title="Menü schließen"
-            aria-label="Menü schließen"
+            title={tr("Menü schließen")}
+            aria-label={tr("Menü schließen")}
             className="lg:hidden absolute right-3 top-1/2 -translate-y-1/2 z-30 w-8 h-8 grid place-items-center group rounded-lg text-[var(--fs-sidebar-ink)]/85 hover:text-white hover:bg-white/[0.08] transition-all duration-200 cursor-pointer"
           >
             <PanelLeftClose className="w-[17px] h-[17px] transition-transform duration-200 group-hover:-translate-x-0.5" />
@@ -144,14 +153,11 @@ export function Sidebar({
             const Icon = item.icon;
             const active = activePage === item.id;
             return (
-              <button
+              <a
                 key={`${item.id}-${mobileOpen ? 'open' : 'closed'}`}
-                type="button"
-                onClick={() => {
-                  onNavigate(item.id);
-                  onCloseMobile();
-                }}
-                title={item.label}
+                href={'#'+PAGE_PATHS[item.id]}
+                onClick={onCloseMobile}
+                title={tr(item.label)}
                 aria-current={active ? 'page' : undefined}
                 style={mobileOpen ? { animationDelay: `${60 + idx * 42}ms` } : undefined}
                 className={[
@@ -170,9 +176,9 @@ export function Sidebar({
                   ].join(' ')}
                 />
                 <span className={collapsed ? 'lg:hidden truncate' : 'truncate'}>
-                  {item.label}
+                  {tr(item.label)}
                 </span>
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -182,8 +188,8 @@ export function Sidebar({
           <button
             type="button"
             onClick={onToggleCollapse}
-            title={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
-            aria-label={collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+            title={collapsed ? tr('Seitenleiste ausklappen') : tr('Seitenleiste einklappen')}
+            aria-label={collapsed ? tr('Seitenleiste ausklappen') : tr('Seitenleiste einklappen')}
             className={[
               'hidden lg:flex w-full items-center gap-3 rounded-lg text-[13px] font-medium text-[var(--fs-sidebar-ink)] hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer whitespace-nowrap',
               collapsed ? 'justify-center px-0 py-2' : 'px-3 py-2',
@@ -194,7 +200,7 @@ export function Sidebar({
             ) : (
               <>
                 <PanelLeftClose className="w-4 h-4 shrink-0" />
-                <span>Einklappen</span>
+                <span>{tr("Einklappen")}</span>
               </>
             )}
           </button>
@@ -203,8 +209,8 @@ export function Sidebar({
             href="https://www.linkedin.com/in/mohammed-amine-smali/"
             target="_blank"
             rel="noopener noreferrer"
-            title="LinkedIn-Profil von Mohammed Amine Smali öffnen"
-            aria-label="LinkedIn-Profil von Mohammed Amine Smali öffnen"
+            title={tr("LinkedIn-Profil von Mohammed Amine Smali öffnen")}
+            aria-label={tr("LinkedIn-Profil von Mohammed Amine Smali öffnen")}
             className={[
               'group flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer',
               collapsed ? 'lg:justify-center lg:px-0' : '',

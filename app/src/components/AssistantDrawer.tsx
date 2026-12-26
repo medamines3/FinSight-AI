@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
@@ -10,9 +11,9 @@ import {
   Sparkles,
   RotateCcw,
 } from 'lucide-react';
-import type { ResearchPayload } from '../lib/markdown';
+import type { ResearchPayload } from '@/lib/markdown';
 import { RichMessage } from './RichMessage';
-import type { BackendRuntime, ConnectionCredentials } from '../lib/assistant';
+import type { BackendRuntime, ConnectionCredentials } from '@/lib/assistant';
 import {
   BASE_2026,
   LINE_NAMES,
@@ -23,7 +24,7 @@ import {
   type BaseTuple,
   type RatesTuple,
   type ScenarioIndex,
-} from '../lib/finance';
+} from '@/lib/finance';
 
 export type AssistantMode = 'plan' | 'research';
 
@@ -103,19 +104,22 @@ export function buildPlanPreview(
   const active = calcYearProjection(rates, fiscalYear, baseValues);
   const prior = calcPrior(baseValues);
   const custom = isCustomRates(rates, selectedScenario);
-  const name = `${SCENARIO_TITLES[selectedScenario]}${custom ? ' (angepasst)' : ''}`;
+  const name = `${SCENARIO_TITLES[selectedScenario]}${custom ? tr(' (angepasst)', ' (adjusted)') : ''}`;
   return [
-    'Interne Szenarioplanung. Keine externen Unternehmensdaten annehmen.',
-    `Szenario ${fiscalYear}: ${name}. Alle Werte in EUR, Kosten ohne Abschreibungen. Nutze diese Finanzwerte. Websuche nur auf ausdrücklichen Wunsch.`,
-    `Position | Referenz 2026 | ${fiscalYear}`,
-    ...[...LINE_NAMES, 'Gesamtkosten', 'EBITDA'].map((n, i) => `${n} | ${prior[i]} | ${active[i]}`),
+    tr('Interne Szenarioplanung. Keine externen Unternehmensdaten annehmen.'),
+    tr(
+      `Szenario ${fiscalYear}: ${name}. Alle Werte in EUR, Kosten ohne Abschreibungen. Nutze diese Finanzwerte. Websuche nur auf ausdrücklichen Wunsch.`,
+      `Scenario ${fiscalYear}: ${name}. All values in EUR, costs excluding depreciation. Use these financial values. Web search only on explicit request. Answer in English.`,
+    ),
+    tr(`Position | Referenz 2026 | ${fiscalYear}`, `Item | Reference 2026 | ${fiscalYear}`),
+    ...[...LINE_NAMES, tr('Gesamtkosten'), 'EBITDA'].map((n, i) => `${n} | ${prior[i]} | ${active[i]}`),
     question.trim(),
   ].join('\n');
 }
 
 export function buildResearchPreview(question: string): string {
   return [
-    'Financial Research. Recherchiere zur folgenden Frage. Nutze vorrangig aktuelle Originalquellen. Nenne direkte Links, Datum und bei PDFs die Seite. Unterscheide Konzern und Einzelabschluss sowie Ist-Werte und Prognosen. Verwende exakte Berechnungen. Erfinde keine fehlenden Angaben oder Quellen. Kennzeichne nicht verifizierte Aussagen. Antworte kompakt in der Sprache der Frage. Ergänze als letzte Zeile FINJSON {"name":"Name des Unternehmens oder Vergleichstitel","period":"Zeitraum vs. Vorperiode","rows":[["Kennzahl","Einheit",null,null]]}. Ersetze null nur durch belegte JSON-Zahlen (aktuell, Vorperiode), jeweils gleiche Einheit und Abgrenzung. Maximal sechs Kennzahlen. Bei mehreren Unternehmen oder fehlenden Kennzahlen rows leer lassen. Keine Codeblöcke.',
+    tr('Financial Research. Recherchiere zur folgenden Frage. Nutze vorrangig aktuelle Originalquellen. Nenne direkte Links, Datum und bei PDFs die Seite. Unterscheide Konzern und Einzelabschluss sowie Ist-Werte und Prognosen. Verwende exakte Berechnungen. Erfinde keine fehlenden Angaben oder Quellen. Kennzeichne nicht verifizierte Aussagen. Antworte kompakt in der Sprache der Frage. Ergänze als letzte Zeile FINJSON {"name":"Name des Unternehmens oder Vergleichstitel","period":"Zeitraum vs. Vorperiode","rows":[["Kennzahl","Einheit",null,null]]}. Ersetze null nur durch belegte JSON-Zahlen (aktuell, Vorperiode), jeweils gleiche Einheit und Abgrenzung. Maximal sechs Kennzahlen. Bei mehreren Unternehmen oder fehlenden Kennzahlen rows leer lassen. Keine Codeblöcke.'),
     question.trim(),
   ].join('\n');
 }
@@ -205,7 +209,7 @@ export function AssistantDrawer({
       className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label="KI-Assistent"
+      aria-label={tr("KI-Assistent")}
     >
       <div
         className="fs-backdrop-fade absolute inset-0 bg-slate-950/60 backdrop-blur-[6px]"
@@ -230,7 +234,7 @@ export function AssistantDrawer({
           <div className="flex items-center gap-2.5 min-w-0">
             <Sparkles className="w-4 h-4 text-[var(--fs-lavender)] shrink-0 fs-sparkle-anim" />
             <h2 className="font-display font-semibold text-[16px] text-[var(--fs-ink)] truncate">
-              KI-Finanzassistent
+              {tr("KI-Finanzassistent")}
             </h2>
           </div>
 
@@ -238,8 +242,8 @@ export function AssistantDrawer({
             <button
               type="button"
               onClick={() => setShowConfig((v) => !v)}
-              title="Verbindung konfigurieren"
-              aria-label="Verbindung konfigurieren"
+              title={tr("Verbindung konfigurieren")}
+              aria-label={tr("Verbindung konfigurieren")}
               className={[
                 'p-2 rounded-lg transition-colors cursor-pointer',
                 showConfig
@@ -252,7 +256,7 @@ export function AssistantDrawer({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Schließen"
+              aria-label={tr("Schließen")}
               className="p-2 rounded-lg text-[var(--fs-ink-2)] hover:bg-[var(--fs-surface-2)] hover:text-[var(--fs-ink)] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -275,7 +279,7 @@ export function AssistantDrawer({
                   : 'text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)]',
               ].join(' ')}
             >
-              Dashboard-Analyse
+              {tr("Dashboard-Analyse")}
             </button>
             <button
               type="button"
@@ -289,7 +293,7 @@ export function AssistantDrawer({
                   : 'text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)]',
               ].join(' ')}
             >
-              Unternehmensrecherche
+              {tr("Unternehmensrecherche")}
             </button>
           </div>
 
@@ -300,7 +304,7 @@ export function AssistantDrawer({
                 onClick={onOpenResearchPage}
                 className="text-[var(--fs-accent)] font-medium hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Ansicht öffnen
+                {tr("Ansicht öffnen")}
               </button>
             </div>
           )}
@@ -311,21 +315,21 @@ export function AssistantDrawer({
           <div className="relative z-10 fs-msg-in px-5 py-4 border-b border-[var(--fs-line)] bg-[var(--fs-surface-2)]/80 backdrop-blur-sm space-y-3 shrink-0 max-h-[45vh] overflow-y-auto fs-scroll">
             <div className="flex items-center justify-between">
               <h3 className="text-[13.5px] font-semibold text-[var(--fs-ink)]">
-                Verbindung konfigurieren
+                {tr("Verbindung konfigurieren")}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowConfig(false)}
                 className="text-[12px] text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)] cursor-pointer"
               >
-                Ausblenden
+                {tr("Ausblenden")}
               </button>
             </div>
 
             {stored ? (
               <div className="space-y-3 text-[13px]">
                 <p className="text-[var(--fs-pos)] font-medium">
-                  Gesicherter Zugang ist aktiv und bereit für Anfragen.
+                  {tr("Gesicherter Zugang ist aktiv und bereit für Anfragen.")}
                 </p>
                 <button
                   type="button"
@@ -334,18 +338,17 @@ export function AssistantDrawer({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--fs-neg)]/40 text-[var(--fs-neg)] text-[12.5px] font-medium hover:bg-[var(--fs-neg-soft)] cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Gespeicherten Zugang löschen</span>
+                  <span>{tr("Gespeicherten Zugang löschen")}</span>
                 </button>
               </div>
             ) : (
               <div className="space-y-2.5 text-[12.5px]">
                 <p className="text-[var(--fs-ink-3)] leading-relaxed">
-                  Geben Sie die HTTPS-Endpunktadresse sowie Benutzername und Passwort Ihres eigenen Analysedienstes ein.
-                  Zugangsdaten werden nicht im Browser gespeichert.
+                  {tr("Geben Sie die HTTPS-Endpunktadresse sowie Benutzername und Passwort Ihres eigenen Analysedienstes ein. Zugangsdaten werden nicht im Browser gespeichert.")}
                 </p>
                 <div>
                   <label htmlFor="cfg-url" className="block font-medium text-[var(--fs-ink)] mb-1">
-                    Endpunkt-URL (HTTPS)
+                    {tr("Endpunkt-URL (HTTPS)")}
                   </label>
                   <input
                     id="cfg-url"
@@ -360,7 +363,7 @@ export function AssistantDrawer({
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label htmlFor="cfg-user" className="block font-medium text-[var(--fs-ink)] mb-1">
-                      Benutzername
+                      {tr("Benutzername")}
                     </label>
                     <input
                       id="cfg-user"
@@ -373,7 +376,7 @@ export function AssistantDrawer({
                   </div>
                   <div>
                     <label htmlFor="cfg-pw" className="block font-medium text-[var(--fs-ink)] mb-1">
-                      Passwort
+                      {tr("Passwort")}
                     </label>
                     <input
                       id="cfg-pw"
@@ -394,11 +397,11 @@ export function AssistantDrawer({
                         onChange={(e) => onCredsChange({ ...creds, remember: e.target.checked })}
                         className="rounded border-[var(--fs-line-strong)]"
                       />
-                      <span>Nach erfolgreicher Anfrage sicher unter Windows speichern</span>
+                      <span>{tr("Nach erfolgreicher Anfrage sicher unter Windows speichern")}</span>
                     </label>
                   ) : (
                     <span className="text-[11.5px] text-[var(--fs-ink-3)]">
-                      Sitzungsweit nur im Arbeitsspeicher gehalten
+                      {tr("Sitzungsweit nur im Arbeitsspeicher gehalten")}
                     </span>
                   )}
                   <button
@@ -406,7 +409,7 @@ export function AssistantDrawer({
                     onClick={() => onCredsChange({ ...creds, url: '', user: '', pw: '' })}
                     className="text-[12px] text-[var(--fs-ink-3)] hover:text-[var(--fs-neg)] cursor-pointer"
                   >
-                    Felder leeren
+                    {tr("Felder leeren")}
                   </button>
                 </div>
               </div>
@@ -424,12 +427,12 @@ export function AssistantDrawer({
               <div className="space-y-1.5">
                 <h3 className="font-display text-[18px] font-semibold text-[var(--fs-ink)]">
                   {mode === 'research'
-                    ? 'Unternehmens- oder Marktrecherche starten'
-                    : 'Fragen zum aktuellen Szenario stellen'}
+                    ? tr('Unternehmens- oder Marktrecherche starten')
+                    : tr('Fragen zum aktuellen Szenario stellen')}
                 </h3>
                 {mode === 'research' && (
                   <p className="text-[13px] text-[var(--fs-ink-3)] leading-relaxed">
-                    Wählen Sie eine Beispielfrage oder geben Sie ein Unternehmen ein. Strukturierte Zahlen werden automatisch als Tabelle und Diagramm dargestellt.
+                    {tr("Wählen Sie eine Beispielfrage oder geben Sie ein Unternehmen ein. Strukturierte Zahlen werden automatisch als Tabelle und Diagramm dargestellt.")}
                   </p>
                 )}
               </div>
@@ -439,15 +442,15 @@ export function AssistantDrawer({
                   <button
                     key={`${mode}-${chip.label}`}
                     type="button"
-                    onClick={() => onDraftChange(chip.text)}
+                    onClick={() => onDraftChange(tr(chip.text))}
                     style={{ animationDelay: `${70 + idx * 55}ms` }}
                     className="fs-nav-cascade group text-left px-4 py-3 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface)] hover:border-[var(--fs-accent)] hover:bg-[var(--fs-accent-soft)]/50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 cursor-pointer"
                   >
                     <div className="text-[13.5px] font-medium italic text-[var(--fs-ink)] group-hover:text-[var(--fs-accent)] transition-colors">
-                      {chip.label}
+                      {tr(chip.label)}
                     </div>
                     <div className="text-[12px] italic text-[var(--fs-ink-3)] line-clamp-1 mt-0.5">
-                      {chip.text}
+                      {tr(chip.text)}
                     </div>
                   </button>
                 ))}
@@ -469,9 +472,9 @@ export function AssistantDrawer({
                 <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--fs-ink-3)]">
                   <span className="font-medium text-[var(--fs-ink-2)]">
                     {msg.role === 'user'
-                      ? 'Ihre Anfrage'
+                      ? tr('Ihre Anfrage')
                       : msg.role === 'error'
-                      ? 'Hinweis'
+                      ? tr('Hinweis')
                       : 'FinSight AI'}
                   </span>
                   <div className="flex items-center gap-2">
@@ -481,17 +484,17 @@ export function AssistantDrawer({
                         type="button"
                         onClick={() => handleCopyMessage(msg.id, msg.text)}
                         className="inline-flex items-center gap-1 text-[var(--fs-ink-3)] hover:text-[var(--fs-accent)] cursor-pointer"
-                        title="Antwort kopieren"
+                        title={tr("Antwort kopieren")}
                       >
                         {copiedId === msg.id ? (
                           <>
                             <Check className="w-3 h-3 text-[var(--fs-pos)]" />
-                            <span className="text-[var(--fs-pos)]">Kopiert</span>
+                            <span className="text-[var(--fs-pos)]">{tr("Kopiert")}</span>
                           </>
                         ) : (
                           <>
                             <Copy className="w-3 h-3" />
-                            <span>Kopieren</span>
+                            <span>{tr("Kopieren")}</span>
                           </>
                         )}
                       </button>
@@ -530,7 +533,7 @@ export function AssistantDrawer({
                 <span className="w-1.5 h-1.5 rounded-full bg-current fs-dot-2" />
                 <span className="w-1.5 h-1.5 rounded-full bg-current fs-dot-3" />
               </span>
-              <span className="font-medium">Analyse läuft …</span>
+              <span className="font-medium">{tr("Analyse läuft …")}</span>
             </div>
           )}
 
@@ -541,13 +544,13 @@ export function AssistantDrawer({
           {showPreview && (
             <div className="fs-msg-in rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface-2)] p-3 space-y-1.5">
               <div className="flex items-center justify-between text-[11.5px] font-medium text-[var(--fs-ink-2)]">
-                <span>Vorschau der übertragenen Daten</span>
+                <span>{tr("Vorschau der übertragenen Daten")}</span>
                 <button
                   type="button"
                   onClick={handleCopyPreview}
                   className="text-[var(--fs-accent)] hover:underline cursor-pointer"
                 >
-                  {copiedPreview ? 'Kopiert' : 'Kopieren'}
+                  {copiedPreview ? tr('Kopiert') : tr('Kopieren')}
                 </button>
               </div>
               <pre className="text-[11px] font-mono-num text-[var(--fs-ink-3)] max-h-28 overflow-y-auto whitespace-pre-wrap break-words">
@@ -571,8 +574,8 @@ export function AssistantDrawer({
               }}
               placeholder={
                 mode === 'research'
-                  ? 'Welches Unternehmen oder welche Wirtschaftsfrage möchten Sie analysieren?'
-                  : 'Frage zum ausgewählten Szenario eingeben …'
+                  ? tr('Welches Unternehmen oder welche Wirtschaftsfrage möchten Sie analysieren?')
+                  : tr('Frage zum ausgewählten Szenario eingeben …')
               }
               className="w-full min-h-[68px] rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3.5 py-2.5 text-[13.5px] text-[var(--fs-ink)] placeholder:text-[var(--fs-ink-3)] resize-none transition-[border-color,box-shadow] duration-200 focus:border-[var(--fs-accent)] disabled:opacity-60"
             />
@@ -584,7 +587,7 @@ export function AssistantDrawer({
                   onClick={() => setShowPreview((v) => !v)}
                   className="text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)] transition-colors cursor-pointer"
                 >
-                  {showPreview ? 'Vorschau schließen' : 'Gesendete Daten prüfen'}
+                  {showPreview ? tr('Vorschau schließen') : tr('Gesendete Daten prüfen')}
                 </button>
                 {messages.length > 0 && (
                   <button
@@ -594,7 +597,7 @@ export function AssistantDrawer({
                     className="inline-flex items-center gap-1 text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)] transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
-                    <span>Neuer Chat</span>
+                    <span>{tr("Neuer Chat")}</span>
                   </button>
                 )}
               </div>
@@ -609,7 +612,7 @@ export function AssistantDrawer({
                   className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent"
                 />
                 <Send className="relative w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                <span className="relative">{busy ? 'Analyse läuft …' : 'Analyse starten'}</span>
+                <span className="relative">{busy ? tr('Analyse läuft …') : tr('Analyse starten')}</span>
               </button>
             </div>
           </form>

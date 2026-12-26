@@ -1,3 +1,4 @@
+import { getLang, tr } from '@/lib/i18n';
 import React, { useState } from 'react';
 import {
   ResponsiveContainer,
@@ -19,8 +20,10 @@ import {
   money,
   pct,
   type BaseTuple,
-} from '../lib/finance';
-import { AnimatedNumber } from '../components/AnimatedNumber';
+  pctUnit,
+  mioEur,
+} from '@/lib/finance';
+import { AnimatedNumber } from '@/components/AnimatedNumber';
 
 interface BenchmarkRow {
   id: string;
@@ -51,20 +54,20 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
   const internalRows: BenchmarkRow[] = [
     {
       id: 'demo-base',
-      company: `${companyName} (Basis 2026)`,
+      company: tr(`${companyName} (Basis 2026)`, `${companyName} (base 2026)`),
       revenueMio: prior[0] / 1_000_000,
       ebitdaMarginPct: Number(prior[7].toFixed(2)),
       growthPct: 0,
-      sourceLabel: importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demonstrationsdaten (internes Modell)',
+      sourceLabel: importFileName ? `${tr('Importiert:')} ${importFileName}` : baseValues.every(v => v === 0) ? tr('Keine Daten') : tr('Demonstrationsdaten (internes Modell)'),
       isDemo: true,
     },
     {
       id: 'demo-plan',
-      company: `${companyName} (Basisplan 2027)`,
+      company: tr(`${companyName} (Basisplan 2027)`, `${companyName} (base plan 2027)`),
       revenueMio: planBase[0] / 1_000_000,
       ebitdaMarginPct: Number(planBase[7].toFixed(2)),
       growthPct: DEFAULT_RATES[1][0],
-      sourceLabel: importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demonstrationsdaten (internes Modell)',
+      sourceLabel: importFileName ? `${tr('Importiert:')} ${importFileName}` : baseValues.every(v => v === 0) ? tr('Keine Daten') : tr('Demonstrationsdaten (internes Modell)'),
       isDemo: true,
     },
   ];
@@ -97,7 +100,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
         revenueMio: parseNum(newRevenue),
         ebitdaMarginPct: parseNum(newMargin),
         growthPct: parseNum(newGrowth),
-        sourceLabel: newSource.trim() || 'Manuell erfasst (Quelle prüfen)',
+        sourceLabel: newSource.trim() || tr('Manuell erfasst (Quelle prüfen)'),
       },
     ]);
     setNewCompany('');
@@ -122,19 +125,19 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
-            Marktintelligenz
+            {tr("Marktintelligenz")}
           </h1>
           <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
-            Wettbewerbs-Benchmarking, Branchenkontext und verifizierte Marktvergleiche
+            {tr("Wettbewerbs-Benchmarking, Branchenkontext und verifizierte Marktvergleiche")}
           </p>
         </div>
         <button
           type="button"
-          onClick={() => onAskMarketResearch(MARKET_PROMPTS[0])}
+          onClick={() => onAskMarketResearch(tr(MARKET_PROMPTS[0]))}
           className="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Sparkles className="w-4 h-4 fs-sparkle-anim" />
-          <span>Marktrecherche starten</span>
+          <span>{tr("Marktrecherche starten")}</span>
         </button>
       </div>
 
@@ -142,10 +145,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
       <div className="flex items-start gap-3 p-4 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[13px] text-[var(--fs-ink-2)]">
         <Info className="w-4 h-4 text-[var(--fs-accent)] shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          <strong className="text-[var(--fs-ink)]">Datentransparenz:</strong> Ohne verbundene Live-Datenquelle werden ausschließlich
-          die gekennzeichneten Demonstrationsdaten des Modells sowie manuell hinzugefügte Vergleichswerte angezeigt.
-          Nicht verfügbare Angaben werden ausdrücklich als <span className="font-mono-num">Nicht verfügbar</span> ausgewiesen
-          und niemals mit <span className="font-mono-num">0</span> verwechselt.
+          <strong className="text-[var(--fs-ink)]">{tr("Datentransparenz:")}</strong> {tr("Ohne verbundene Live-Datenquelle werden ausschließlich die gekennzeichneten Demonstrationsdaten des Modells sowie manuell hinzugefügte Vergleichswerte angezeigt. Nicht verfügbare Angaben werden ausdrücklich als")} <span className="font-mono-num">{tr("Nicht verfügbar")}</span> {tr("ausgewiesen und niemals mit")} <span className="font-mono-num">0</span>{tr(" verwechselt.", ".")}
         </p>
       </div>
 
@@ -153,22 +153,21 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <article className="lg:col-span-7 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-4">
           <div>
-            <h2 className="text-[16px] font-semibold">Branchenanalyse &amp; Makroreferenz</h2>
+            <h2 className="text-[16px] font-semibold">{tr("Branchenanalyse & Makroreferenz")}</h2>
             <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-              Öffentliche Primärquelle aus der Ausgangsdatei
+              {tr("Öffentliche Primärquelle aus der Ausgangsdatei")}
             </p>
           </div>
 
           <div className="p-4 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] space-y-2.5">
             <div className="text-[12px] font-medium text-[var(--fs-ink-3)]">
-              Deutsche Bundesbank · Pressemitteilung vom 18.12.2026
+              {tr("Deutsche Bundesbank · Pressemitteilung vom 18.12.2026")}
             </div>
             <h3 className="text-[15px] font-semibold text-[var(--fs-ink)]">
-              Deutschland-Prognose der Bundesbank: Deutsche Wirtschaft im Aufschwung
+              {tr("Deutschland-Prognose der Bundesbank: Deutsche Wirtschaft im Aufschwung")}
             </h3>
             <p className="text-[13px] text-[var(--fs-ink-2)] leading-relaxed">
-              Referenzquelle zur gesamtwirtschaftlichen Einordnung der drei Planungsszenarien (Optimistisch, Basis, Pessimistisch).
-              Einzelne Konjunktur- oder Branchenkennzahlen werden erst nach explizitem Abruf und Quellenprüfung übernommen.
+              {tr("Referenzquelle zur gesamtwirtschaftlichen Einordnung der drei Planungsszenarien (Optimistisch, Basis, Pessimistisch). Einzelne Konjunktur- oder Branchenkennzahlen werden erst nach explizitem Abruf und Quellenprüfung übernommen.")}
             </p>
             <a
               href="https://www.bundesbank.de/de/presse/pressemitteilungen/deutschland-prognose-der-bundesbank-deutsche-wirtschaft-im-aufschwung-1019294"
@@ -176,24 +175,24 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
               rel="noopener noreferrer"
               className="group inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--fs-accent)] hover:underline"
             >
-              <span>Originalquelle öffnen</span>
+              <span>{tr("Originalquelle öffnen")}</span>
               <ExternalLink className="w-3.5 h-3.5 fs-ext-arrow transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           </div>
 
           <div className="space-y-2">
             <div className="text-[12.5px] font-medium text-[var(--fs-ink-3)]">
-              Markt- und Trendfragen an den KI-Assistenten
+              {tr("Markt- und Trendfragen an den KI-Assistenten")}
             </div>
             <div className="flex flex-col gap-2">
               {MARKET_PROMPTS.map((p) => (
                 <button
                   key={p}
                   type="button"
-                  onClick={() => onAskMarketResearch(p)}
+                  onClick={() => onAskMarketResearch(tr(p))}
                   className="text-left px-3.5 py-2.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[13px] text-[var(--fs-ink-2)] hover:border-[var(--fs-accent)] hover:text-[var(--fs-ink)] transition-colors cursor-pointer"
                 >
-                  {p}
+                  {tr(p)}
                 </button>
               ))}
             </div>
@@ -202,9 +201,9 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
 
         <article className="lg:col-span-5 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col">
           <div className="mb-3">
-            <h2 className="text-[16px] font-semibold">Interne Szenariospanne (Demo)</h2>
+            <h2 className="text-[16px] font-semibold">{tr("Interne Szenariospanne (Demo)")}</h2>
             <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-              Referenzkorridor des Modells 2027
+              {tr("Referenzkorridor des Modells 2027")}
             </p>
           </div>
 
@@ -226,11 +225,11 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-[12px] font-mono-num text-[var(--fs-ink-2)]">
                   <div>
-                    <div className="text-[11px] text-[var(--fs-ink-3)]">Umsatz</div>
+                    <div className="text-[11px] text-[var(--fs-ink-3)]">{tr("Umsatz")}</div>
                     <AnimatedNumber value={s.revenue} format={money} duration={640} delay={idx * 50} />
                   </div>
                   <div>
-                    <div className="text-[11px] text-[var(--fs-ink-3)]">Kosten</div>
+                    <div className="text-[11px] text-[var(--fs-ink-3)]">{tr("Kosten")}</div>
                     <AnimatedNumber value={s.costs} format={money} duration={640} delay={idx * 50} />
                   </div>
                   <div className="text-right">
@@ -255,9 +254,9 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
         <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-[16px] font-semibold">Umsatzvergleich (Benchmark)</h2>
+              <h2 className="text-[16px] font-semibold">{tr("Umsatzvergleich (Benchmark)")}</h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                In Mio. € · Es werden nur vorhandene Zahlen gezeichnet
+                {tr("In Mio. € · Es werden nur vorhandene Zahlen gezeichnet")}
               </p>
             </div>
             <div
@@ -266,8 +265,8 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
             >
               {(
                 [
-                  { key: 'demo', label: 'Modell', colorVar: 'var(--fs-chart-total)' },
-                  { key: 'ext', label: 'Extern', colorVar: 'var(--fs-chart-up)' },
+                  { key: 'demo', label: tr('Modell'), colorVar: 'var(--fs-chart-total)' },
+                  { key: 'ext', label: tr('Extern'), colorVar: 'var(--fs-chart-up)' },
                 ] as const
               ).map((leg) => {
                 const isActive = activeRevKind === leg.key;
@@ -314,7 +313,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                   axisLine={false}
                   tickLine={false}
                   width={56}
-                  tickFormatter={(v) => `${fmt(Number(v), 1)} M`}
+                  tickFormatter={(v) => (getLang() === 'en' ? `€${fmt(Number(v), 1)}M` : `${fmt(Number(v), 1)} M`)}
                 />
                 <Tooltip
                   contentStyle={{
@@ -326,7 +325,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                   }}
                   labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
                   itemStyle={{ color: 'var(--fs-ink-2)' }}
-                  formatter={(v: unknown) => [`${fmt(Number(v), 2)} Mio. €`, 'Umsatz']}
+                  formatter={(v: unknown) => [mioEur(Number(v)), tr('Umsatz')]}
                 />
                 <Bar
                   dataKey="revenueMio"
@@ -361,9 +360,9 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
         <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-[16px] font-semibold">Profitabilitätsvergleich (EBITDA-Marge)</h2>
+              <h2 className="text-[16px] font-semibold">{tr("Profitabilitätsvergleich (EBITDA-Marge)")}</h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                In % · Abgrenzungsunterschiede bei externen Quellen beachten
+                {tr("In % · Abgrenzungsunterschiede bei externen Quellen beachten")}
               </p>
             </div>
             <div
@@ -372,9 +371,9 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
             >
               {(
                 [
-                  { key: 'demo', label: 'Modell', colorVar: 'var(--fs-lavender)' },
-                  { key: 'ext', label: 'Extern', colorVar: 'var(--fs-chart-up)' },
-                  { key: 'neg', label: 'Negativ', colorVar: 'var(--fs-chart-down)' },
+                  { key: 'demo', label: tr('Modell'), colorVar: 'var(--fs-lavender)' },
+                  { key: 'ext', label: tr('Extern'), colorVar: 'var(--fs-chart-up)' },
+                  { key: 'neg', label: tr('Negativ'), colorVar: 'var(--fs-chart-down)' },
                 ] as const
               ).map((leg) => {
                 const isActive = activeMarginKind === leg.key;
@@ -421,7 +420,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                   axisLine={false}
                   tickLine={false}
                   width={50}
-                  tickFormatter={(v) => `${fmt(Number(v), 0)} %`}
+                  tickFormatter={(v) => `${fmt(Number(v), 0)}${pctUnit()}`}
                 />
                 <Tooltip
                   contentStyle={{
@@ -433,7 +432,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                   }}
                   labelStyle={{ color: 'var(--fs-ink)', fontWeight: 600 }}
                   itemStyle={{ color: 'var(--fs-ink-2)' }}
-                  formatter={(v: unknown) => [pct(Number(v)), 'EBITDA-Marge']}
+                  formatter={(v: unknown) => [pct(Number(v)), tr('EBITDA-Marge')]}
                 />
                 <Bar
                   dataKey="ebitdaMarginPct"
@@ -480,9 +479,9 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
       {/* Add verified competitor entry + table */}
       <section className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-4">
         <div>
-          <h2 className="text-[16px] font-semibold">Wettbewerber-Matrix erweitern</h2>
+          <h2 className="text-[16px] font-semibold">{tr("Wettbewerber-Matrix erweitern")}</h2>
           <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-            Fügen Sie verifizierte Marktdaten hinzu. Leere Felder bleiben ausdrücklich „Nicht verfügbar“.
+            {tr("Fügen Sie verifizierte Marktdaten hinzu. Leere Felder bleiben ausdrücklich „Nicht verfügbar“.")}
           </p>
         </div>
 
@@ -491,35 +490,35 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
             type="text"
             value={newCompany}
             onChange={(e) => setNewCompany(e.target.value)}
-            placeholder="Unternehmen *"
+            placeholder={tr("Unternehmen *")}
             className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)]"
           />
           <input
             type="text"
             value={newRevenue}
             onChange={(e) => setNewRevenue(e.target.value)}
-            placeholder="Umsatz (Mio. €)"
+            placeholder={tr("Umsatz (Mio. €)")}
             className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)] font-mono-num"
           />
           <input
             type="text"
             value={newMargin}
             onChange={(e) => setNewMargin(e.target.value)}
-            placeholder="EBITDA-Marge (%)"
+            placeholder={tr("EBITDA-Marge (%)")}
             className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)] font-mono-num"
           />
           <input
             type="text"
             value={newGrowth}
             onChange={(e) => setNewGrowth(e.target.value)}
-            placeholder="Wachstum (%)"
+            placeholder={tr("Wachstum (%)")}
             className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)] font-mono-num"
           />
           <input
             type="text"
             value={newSource}
             onChange={(e) => setNewSource(e.target.value)}
-            placeholder="Quelle / Geschäftsjahr"
+            placeholder={tr("Quelle / Geschäftsjahr")}
             className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)]"
           />
           <button
@@ -528,7 +527,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
             className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] px-4 py-2 text-[13px] font-medium hover:opacity-90 cursor-pointer disabled:opacity-50"
           >
             <Plus className="w-4 h-4" />
-            <span>Ergänzen</span>
+            <span>{tr("Ergänzen")}</span>
           </button>
         </form>
 
@@ -536,12 +535,12 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
           <table className="w-full text-[13px] border-collapse whitespace-nowrap">
             <thead>
               <tr className="bg-[var(--fs-surface-2)] border-b border-[var(--fs-line)]">
-                <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">Unternehmen</th>
-                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">Umsatz</th>
-                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">EBITDA-Marge</th>
-                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">Wachstum</th>
-                <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">Quelle</th>
-                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">Aktion</th>
+                <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">{tr("Unternehmen")}</th>
+                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">{tr("Umsatz")}</th>
+                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">{tr("EBITDA-Marge")}</th>
+                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">{tr("Wachstum")}</th>
+                <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">{tr("Quelle")}</th>
+                <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">{tr("Aktion")}</th>
               </tr>
             </thead>
             <tbody>
@@ -552,29 +551,29 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                     {r.revenueMio !== null ? (
                       <AnimatedNumber
                         value={r.revenueMio}
-                        format={(n) => `${fmt(n, 2)} Mio. €`}
+                        format={(n) => mioEur(n)}
                         duration={600}
                       />
                     ) : (
-                      'Nicht verfügbar'
+                      tr('Nicht verfügbar')
                     )}
                   </td>
                   <td className="px-3.5 py-2.5 text-right font-mono-num text-[var(--fs-ink-2)]">
                     {r.ebitdaMarginPct !== null ? (
                       <AnimatedNumber value={r.ebitdaMarginPct} format={pct} duration={600} />
                     ) : (
-                      'Nicht verfügbar'
+                      tr('Nicht verfügbar')
                     )}
                   </td>
                   <td className="px-3.5 py-2.5 text-right font-mono-num text-[var(--fs-ink-2)]">
                     {r.growthPct !== null ? (
                       <AnimatedNumber
                         value={r.growthPct}
-                        format={(n) => `${n > 0 ? '+' : ''}${fmt(n, 1)} %`}
+                        format={(n) => `${n > 0 ? '+' : ''}${fmt(n, 1)}${pctUnit()}`}
                         duration={600}
                       />
                     ) : (
-                      'Nicht verfügbar'
+                      tr('Nicht verfügbar')
                     )}
                   </td>
                   <td className="px-3.5 py-2.5 text-[var(--fs-ink-3)]">{r.sourceLabel}</td>
@@ -583,7 +582,7 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                       <button
                         type="button"
                         onClick={() => setCustomRows((prev) => prev.filter((x) => x.id !== r.id))}
-                        aria-label="Eintrag löschen"
+                        aria-label={tr("Eintrag löschen")}
                         className="p-1.5 rounded-md text-[var(--fs-ink-3)] hover:text-[var(--fs-neg)] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

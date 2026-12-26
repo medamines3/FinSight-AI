@@ -1,5 +1,35 @@
-@import "tailwindcss";
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
 @custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ * --popover colours dropdown, select, menu and popover panels and follows --card;
+ * --accent colours their highlighted item.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
 
 @theme {
   --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
@@ -7,6 +37,98 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* shadcn tokens follow the FinSight palette (--fs-*), defined for light and dark below. */
+:root {
+  --radius: 0.625rem;
+  --background: var(--fs-bg);
+  --foreground: var(--fs-ink);
+  --card: var(--fs-surface);
+  --card-foreground: var(--fs-ink);
+  --primary: var(--fs-accent);
+  --primary-foreground: var(--fs-surface);
+  --secondary: var(--fs-surface-2);
+  --secondary-foreground: var(--fs-ink);
+  --muted: var(--fs-surface-2);
+  --muted-foreground: var(--fs-ink-3);
+  --accent: var(--fs-surface-3);
+  --accent-foreground: var(--fs-ink);
+  --destructive: var(--fs-neg);
+  --destructive-foreground: var(--fs-surface);
+  --border: var(--fs-line);
+  --input: var(--fs-line-strong);
+  --ring: var(--fs-accent);
+  --chart-1: var(--fs-chart-total);
+  --chart-2: var(--fs-chart-up);
+  --chart-3: var(--fs-chart-cost);
+  --chart-4: var(--fs-warn);
+  --chart-5: var(--fs-chart-down);
+  --sidebar: var(--fs-sidebar);
+  --sidebar-foreground: var(--fs-sidebar-ink);
+  --sidebar-primary: var(--fs-accent);
+  --sidebar-primary-foreground: var(--fs-surface);
+  --sidebar-accent: var(--fs-sidebar-active);
+  --sidebar-accent-foreground: var(--fs-hero-ink);
+  --sidebar-border: var(--fs-sidebar-border);
+  --sidebar-ring: var(--fs-accent);
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}
+
+/* ---------- FinSight design tokens and motion ---------- */
 :root {
   --fs-bg: #f6f7fa;
   --fs-surface: #ffffff;
@@ -294,6 +416,62 @@ input[type="range"].fs-slider:active::-webkit-slider-thumb {
   will-change: transform, opacity;
 }
 
+/* AI summary card: light travelling around the border, with a soft breathing glow */
+@property --fs-ai-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes fs-ai-ring-spin {
+  to { --fs-ai-angle: 360deg; }
+}
+
+@keyframes fs-ai-glow {
+  0%, 100% {
+    box-shadow:
+      0 12px 40px -20px color-mix(in oklab, var(--fs-accent) 55%, transparent),
+      0 0 0 0 color-mix(in oklab, var(--fs-ai-ring-b) 0%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 14px 46px -18px color-mix(in oklab, var(--fs-ai-ring-b) 60%, transparent),
+      0 0 22px -6px color-mix(in oklab, var(--fs-ai-ring-a) 45%, transparent);
+  }
+}
+
+.fs-ai-card {
+  --fs-ai-ring-a: #6ee7c8;
+  --fs-ai-ring-b: #a99cf7;
+  --fs-ai-ring-c: #7f9cff;
+  box-shadow: 0 12px 40px -20px color-mix(in oklab, var(--fs-accent) 55%, transparent);
+  animation: fs-ai-glow 6s ease-in-out infinite;
+}
+
+.fs-ai-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--fs-ai-angle),
+    var(--fs-hero-border) 0deg,
+    var(--fs-hero-border) 150deg,
+    var(--fs-ai-ring-c) 205deg,
+    var(--fs-ai-ring-b) 250deg,
+    var(--fs-ai-ring-a) 295deg,
+    #ffffff 318deg,
+    var(--fs-hero-border) 345deg,
+    var(--fs-hero-border) 360deg
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: fs-ai-ring-spin 7s linear infinite;
+}
+
 .fs-sparkle-anim {
   animation: fs-sparkle-float 2.9s ease-in-out infinite;
   transform-origin: center;
@@ -494,5 +672,80 @@ input[type="range"].fs-slider:active::-webkit-slider-thumb {
  .fs-kpi:hover svg {transform:scale(1.13)}
 }
 @media (prefers-reduced-motion:reduce) { * {transition:none!important;animation:none!important} }
-@font-face{font-family:"Bricolage Grotesque";src:url(./bricolage-grotesque.woff2);font-weight:200 800;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url(./jetbrains-mono.woff2);font-weight:100 800;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url("./assets/fonts/bricolage-grotesque.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("./assets/fonts/jetbrains-mono.woff2") format("woff2");font-weight:100 800;font-display:swap}
+
+/* Import window */
+@keyframes fs-upload-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes fs-pop-in {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fs-bar-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes fs-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+@keyframes fs-live-ping {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+@keyframes fs-step-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--fs-hero-accent) 55%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--fs-hero-accent) 0%, transparent); }
+}
+
+@keyframes fs-drop-glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--fs-accent) 30%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--fs-accent) 0%, transparent); }
+}
+
+:root {
+  --fs-shadow-modal: 0 30px 90px -20px color-mix(in oklab, var(--fs-sidebar) 72%, transparent);
+}
+
+.fs-stagger { animation: fs-fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fs-upload-float { animation: fs-upload-float 2.8s ease-in-out infinite; }
+.fs-pop-in { animation: fs-pop-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fs-bar-fill { transform-origin: left; animation: fs-bar-fill 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.fs-shake { animation: fs-shake 380ms ease-in-out both; }
+.fs-live-ping { animation: fs-live-ping 1.8s ease-out infinite; }
+.fs-step-active { animation: fs-step-pulse 2s ease-in-out infinite; }
+.fs-drop-active { animation: fs-drop-glow 1.2s ease-in-out infinite; }
+
+.fs-field {
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.fs-field:focus {
+  outline: none;
+  border-color: var(--fs-accent);
+  background-color: var(--fs-surface);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fs-accent) 18%, transparent);
+}
+
+.fs-btn-lift {
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+.fs-btn-lift:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 8px 18px -10px color-mix(in oklab, var(--fs-accent) 70%, transparent);
+}
+.fs-btn-lift:active:not(:disabled) {
+  transform: translateY(0);
+}

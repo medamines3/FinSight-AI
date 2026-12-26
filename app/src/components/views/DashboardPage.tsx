@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import React, { useRef, useState } from 'react';
 import {
   ResponsiveContainer,
@@ -40,10 +41,14 @@ import {
   type BaseTuple,
   type RatesTuple,
   type ScenarioIndex,
-} from '../lib/finance';
-import { ScenarioSwitch } from '../components/ScenarioSwitch';
-import { AssumptionSliders } from '../components/AssumptionSliders';
-import { AnimatedNumber } from '../components/AnimatedNumber';
+  pctUnit,
+  ppUnit,
+  kEur,
+  mioAxis,
+} from '@/lib/finance';
+import { ScenarioSwitch } from '@/components/ScenarioSwitch';
+import { AssumptionSliders } from '@/components/AssumptionSliders';
+import { AnimatedNumber } from '@/components/AnimatedNumber';
 
 export type FiscalYear = 2026 | 2027 | 2028;
 
@@ -146,10 +151,10 @@ export function DashboardPage({
 
   // KPI cards
   const kpiItems = [
-    { label: 'Umsatz', value: activeResult[0], prev: compareBase[0], isMargin: false, invert: false },
-    { label: 'Operative Aufwendungen', value: activeResult[5], prev: compareBase[5], isMargin: false, invert: true },
+    { label: tr('Umsatz'), value: activeResult[0], prev: compareBase[0], isMargin: false, invert: false },
+    { label: tr('Operative Aufwendungen'), value: activeResult[5], prev: compareBase[5], isMargin: false, invert: true },
     { label: 'EBITDA', value: activeResult[6], prev: compareBase[6], isMargin: false, invert: false, hero: true },
-    { label: 'EBITDA-Marge', value: activeResult[7], prev: compareBase[7], isMargin: true, invert: false },
+    { label: tr('EBITDA-Marge'), value: activeResult[7], prev: compareBase[7], isMargin: true, invert: false },
   ];
 
   // Revenue vs Cost comparison chart data across scenarios
@@ -160,7 +165,7 @@ export function DashboardPage({
       return { name: title, Umsatz: res[0], Aufwendungen: res[5], EBITDA: res[6] };
     }),
     ...(custom
-      ? [{ name: 'Angepasst', Umsatz: activeResult[0], Aufwendungen: activeResult[5], EBITDA: activeResult[6] }]
+      ? [{ name: tr('Angepasst'), Umsatz: activeResult[0], Aufwendungen: activeResult[5], EBITDA: activeResult[6] }]
       : []),
   ];
 
@@ -184,7 +189,7 @@ export function DashboardPage({
   }));
 
   const maxAbsDiffIdx = dif.map(Math.abs).indexOf(Math.max(...dif.map(Math.abs)));
-  const maxDriverName = ['Umsatz', 'Material', 'Personal', 'Energie', 'Sonstiges'][maxAbsDiffIdx];
+  const maxDriverName = [tr('Umsatz'), tr('Material'), tr('Personal'), tr('Energie'), tr('Sonstiges')][maxAbsDiffIdx];
   const ebitdaChange = plan2027[6] - compareBase[6];
 
   const wfDomain = (() => {
@@ -219,8 +224,8 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              title="Unternehmenslogo hochladen"
-              aria-label="Unternehmenslogo hochladen"
+              title={tr("Unternehmenslogo hochladen")}
+              aria-label={tr("Unternehmenslogo hochladen")}
               className="no-print absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[var(--fs-surface)] border border-[var(--fs-line-strong)] grid place-items-center text-[var(--fs-ink-2)] hover:text-[var(--fs-accent)] hover:border-[var(--fs-accent)] transition-colors cursor-pointer"
             >
               <Upload className="w-2.5 h-2.5" />
@@ -255,7 +260,7 @@ export function DashboardPage({
                 <button
                   type="button"
                   onClick={commitName}
-                  aria-label="Namen übernehmen"
+                  aria-label={tr("Namen übernehmen")}
                   className="p-2 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
@@ -264,7 +269,7 @@ export function DashboardPage({
             ) : (
               <div className="flex items-center gap-2 min-w-0">
                 <h1 className="text-[clamp(24px,2.6vw,34px)] font-bold tracking-tight text-[var(--fs-ink)] truncate">
-                  {companyName || 'Finanzplanung'}
+                  {companyName || tr('Finanzplanung')}
                 </h1>
                 <button
                   type="button"
@@ -272,8 +277,8 @@ export function DashboardPage({
                     setDraftName(companyName);
                     setEditingName(true);
                   }}
-                  title="Unternehmensnamen bearbeiten"
-                  aria-label="Unternehmensnamen bearbeiten"
+                  title={tr("Unternehmensnamen bearbeiten")}
+                  aria-label={tr("Unternehmensnamen bearbeiten")}
                   className="no-print p-1.5 rounded-lg text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)] hover:bg-[var(--fs-surface-2)] transition-colors cursor-pointer shrink-0"
                 >
                   <Pencil className="w-3.5 h-3.5" />
@@ -282,8 +287,8 @@ export function DashboardPage({
                   <button
                     type="button"
                     onClick={() => onCompanyLogoChange(null)}
-                    title="Logo entfernen"
-                    aria-label="Logo entfernen"
+                    title={tr("Logo entfernen")}
+                    aria-label={tr("Logo entfernen")}
                     className="no-print p-1.5 rounded-lg text-[var(--fs-ink-3)] hover:text-[var(--fs-neg)] hover:bg-[var(--fs-surface-2)] transition-colors cursor-pointer shrink-0"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -293,19 +298,19 @@ export function DashboardPage({
             )}
 
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--fs-ink-3)] mt-0.5">
-              <span>Finanzplanung {fiscalYear}</span>
+              <span>{tr("Finanzplanung")} {fiscalYear}</span>
               <span aria-hidden="true">·</span>
               {importFileName ? (
                 <span className="inline-flex max-w-full items-center gap-1 text-[var(--fs-pos)] font-medium">
-                  <span className="truncate" title={importFileName}>Importiert: {importFileName}</span>
+                  <span className="truncate" title={importFileName}>{tr("Importiert:")} {importFileName}</span>
                   <button type="button" onClick={onClearImport}
-                    aria-label="Import entfernen und Werte auf null setzen"
-                    title="Import entfernen und Werte auf null setzen"
+                    aria-label={tr("Import entfernen und Werte auf null setzen")}
+                    title={tr("Import entfernen und Werte auf null setzen")}
                     className="grid place-items-center size-6 shrink-0 rounded-full border border-current/30 hover:bg-[var(--fs-accent-soft)] hover:text-[var(--fs-neg)] focus-visible:outline-2 cursor-pointer">
                     <X size={14} aria-hidden="true" />
                   </button>
                 </span>
-              ) : <span>{empty ? 'Keine Daten' : 'Demonstrationsdaten'}</span>}
+              ) : <span>{empty ? tr('Keine Daten') : tr('Demonstrationsdaten')}</span>}
             </div>
           </div>
         </div>
@@ -313,7 +318,7 @@ export function DashboardPage({
         <div className="no-print flex flex-wrap items-center gap-3 shrink-0">
           <div
             role="group"
-            aria-label="Geschäftsjahr wählen"
+            aria-label={tr("Geschäftsjahr wählen")}
             className="inline-flex items-center p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5"
           >
             {([2026, 2027, 2028] as const).map((yr) => (
@@ -341,15 +346,10 @@ export function DashboardPage({
       {/* Distinctive Executive Insight Banner (no thick left border) */}
       <section
         aria-labelledby="executive-insight-heading"
-        className="relative overflow-hidden rounded-2xl border border-[var(--fs-hero-border)] bg-[var(--fs-hero-bg)] text-[var(--fs-hero-ink)] px-6 py-6 md:px-8 md:py-7 shadow-[0_12px_40px_-20px_rgba(39,72,184,0.45)]"
+        className="fs-ai-card relative overflow-hidden rounded-2xl bg-[var(--fs-hero-bg)] text-[var(--fs-hero-ink)] px-6 py-6 md:px-8 md:py-7"
       >
-        {/* Subtle sweeping specular highlight across top edge */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 right-0 h-[1.5px] overflow-hidden"
-        >
-          <div className="fs-sheen-bar h-full w-1/3 bg-gradient-to-r from-transparent via-[#a99cf7]/80 to-transparent" />
-        </div>
+        {/* Light travelling around the border */}
+        <div aria-hidden="true" className="fs-ai-ring" />
 
         {/* Soft ambient drifting glow orbs */}
         <div
@@ -409,29 +409,29 @@ export function DashboardPage({
             <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--fs-hero-accent)]">
               <Sparkles className="w-3.5 h-3.5 fs-sparkle-anim" />
               <span id="executive-insight-heading">
-                {aiBrief ? 'KI-Kurzfazit' : 'Finanzfazit auf einen Blick'}
+                {aiBrief ? tr('KI-Kurzfazit') : tr('Finanzfazit auf einen Blick')}
               </span>
               <span className="text-[var(--fs-hero-muted)]" aria-hidden="true">·</span>
               <span className="text-[var(--fs-hero-muted)] font-normal">
                 {fiscalYear === 2026
-                  ? 'Basisjahr 2026'
+                  ? tr('Basisjahr 2026')
                   : `${SCENARIO_TITLES[selectedScenario]}${custom ? ' (angepasst)' : ''}`}
               </span>
             </div>
 
             <p className="font-display text-[clamp(19px,2vw,26px)] font-semibold leading-snug tracking-[-0.02em] text-balance text-white">
-              {empty ? 'Importieren Sie eine Datei, um die Finanzplanung zu starten.' : aiBrief ? (
+              {empty ? tr('Importieren Sie eine Datei, um die Finanzplanung zu starten.') : aiBrief ? (
                 aiBrief
               ) : fiscalYear === 2026 ? (
                 <>
-                  Im Basisjahr 2026 erwirtschaftet das Unternehmen ein EBITDA von{' '}
+                  {tr("Im Basisjahr 2026 erwirtschaftet das Unternehmen ein EBITDA von")}{' '}
                   <AnimatedNumber
                     value={compareBase[6]}
                     format={money}
                     className="text-[#a99cf7] tabular-nums"
                     duration={700}
                   />{' '}
-                  bei einer Marge von{' '}
+                  {tr("bei einer Marge von")}{' '}
                   <AnimatedNumber
                     value={compareBase[7]}
                     format={pct}
@@ -477,10 +477,10 @@ export function DashboardPage({
             <Sparkles className="relative w-3.5 h-3.5 text-[#a99cf7] fs-sparkle-anim" />
             <span className="relative">
               {aiBriefLoading
-                ? 'Analyse läuft …'
+                ? tr('Analyse läuft …')
                 : aiBrief
-                ? 'KI-Kurzfazit aktualisiert'
-                : 'KI-Kurzfazit anfordern'}
+                ? tr('KI-Kurzfazit aktualisiert')
+                : tr('KI-Kurzfazit anfordern')}
             </span>
           </button>
         </div>
@@ -488,12 +488,12 @@ export function DashboardPage({
 
       {fiscalYear === 2028 && (
         <p className="text-[12.5px] text-[var(--fs-ink-3)]">
-          * Hinweis: Die Werte für 2028 sind eine fortgeschriebene Modellprojektion auf Basis der gewählten 2027-Raten und keine reale Prognose.
+          {tr("* Hinweis: Die Werte für 2028 sind eine fortgeschriebene Modellprojektion auf Basis der gewählten 2027-Raten und keine reale Prognose.")}
         </p>
       )}
 
       {/* KPI Grid */}
-      <section aria-label="Kennzahlenübersicht" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <section aria-label={tr("Kennzahlenübersicht")} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {kpiItems.map((item, kpiIdx) => {
           const delta = item.value - item.prev;
           const pctDelta = item.isMargin ? delta : item.prev !== 0 ? (delta / item.prev) * 100 : 0;
@@ -583,14 +583,14 @@ export function DashboardPage({
                   <AnimatedNumber
                     value={pctDelta}
                     format={(n) =>
-                      `${n > 0 ? '+' : ''}${fmt(n, item.isMargin ? 2 : 1)}${item.isMargin ? ' Pp.' : ' %'}`
+                      `${n > 0 ? '+' : ''}${fmt(n, item.isMargin ? 2 : 1)}${item.isMargin ? ppUnit() : pctUnit()}`
                     }
                     duration={600}
                     delay={kpiIdx * 55 + 60}
                   />
                 </span>
                 <span className={item.hero ? 'text-[#a3b7e3]' : 'text-[var(--fs-ink-3)]'}>
-                  ggü. 2026
+                  {tr("ggü. 2026")}
                 </span>
               </div>
             </article>
@@ -612,10 +612,10 @@ export function DashboardPage({
           <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
             <div>
               <h2 className="text-[16px] font-semibold text-[var(--fs-ink)]">
-                EBITDA-Brücke 2026 → 2027
+                {tr("EBITDA-Brücke 2026 → 2027")}
               </h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                Einzelbeiträge der Ergebnispositionen in €
+                {tr("Einzelbeiträge der Ergebnispositionen in €")}
               </p>
             </div>
             <div
@@ -625,8 +625,8 @@ export function DashboardPage({
               {(
                 [
                   { kind: 'total', label: 'EBITDA', colorVar: 'var(--fs-chart-total)' },
-                  { kind: 'up', label: 'Zuwachs', colorVar: 'var(--fs-chart-up)' },
-                  { kind: 'down', label: 'Rückgang', colorVar: 'var(--fs-chart-down)' },
+                  { kind: 'up', label: tr('Zuwachs'), colorVar: 'var(--fs-chart-up)' },
+                  { kind: 'down', label: tr('Rückgang'), colorVar: 'var(--fs-chart-down)' },
                 ] as const
               ).map((leg) => {
                 const isActive = activeWfKind === leg.kind;
@@ -681,7 +681,7 @@ export function DashboardPage({
                   axisLine={false}
                   tickLine={false}
                   width={68}
-                  tickFormatter={(val) => `${fmt(Number(val) / 1000, 0)} T€`}
+                  tickFormatter={(val) => kEur(Number(val) / 1000)}
                 />
                 <ReferenceLine y={0} stroke="var(--fs-chart-axis)" strokeWidth={1} />
                 <Tooltip
@@ -697,11 +697,11 @@ export function DashboardPage({
                         <div className="font-mono-num text-[var(--fs-ink-2)]">
                           {row.isTotal
                             ? `EBITDA: ${money(row.delta)}`
-                            : `Beitrag: ${signedMoney(row.delta)}`}
+                            : `${tr('Beitrag')}: ${signedMoney(row.delta)}`}
                         </div>
                         {!row.isTotal && (
                           <div className="font-mono-num text-[11.5px] text-[var(--fs-ink-3)] mt-0.5">
-                            Zwischenstand: {money(row.end)}
+                            {tr("Zwischenstand:")} {money(row.end)}
                           </div>
                         )}
                       </div>
@@ -739,7 +739,7 @@ export function DashboardPage({
 
           <div className="mt-3 pt-3 border-t border-[var(--fs-line)] text-[13px] text-[var(--fs-ink-2)] flex flex-wrap items-center justify-between gap-2">
             <span>
-              Veränderung gegenüber 2026:{' '}
+              {tr("Veränderung gegenüber 2026:")}{' '}
               <strong
                 className={[
                   'font-mono-num font-semibold',
@@ -752,11 +752,11 @@ export function DashboardPage({
             <span className="text-[var(--fs-ink-3)]">
               {dif[maxAbsDiffIdx] !== 0 ? (
                 <>
-                  Größter Einzeltreiber: {maxDriverName} (
+                  {tr("Größter Einzeltreiber:")} {maxDriverName} (
                   <AnimatedNumber value={dif[maxAbsDiffIdx]} format={signedMoney} duration={650} />)
                 </>
               ) : (
-                'Alle Positionen unverändert'
+                tr('Alle Positionen unverändert')
               )}
             </span>
           </div>
@@ -769,10 +769,10 @@ export function DashboardPage({
           <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
             <div>
               <h2 className="text-[16px] font-semibold text-[var(--fs-ink)]">
-                Umsatz- und Kostenvergleich
+                {tr("Umsatz- und Kostenvergleich")}
               </h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                Vergleich zwischen Basisjahr 2026 und den Szenarien ({fiscalYear === 2026 ? 2027 : fiscalYear})
+                {tr("Vergleich zwischen Basisjahr 2026 und den Szenarien (")}{fiscalYear === 2026 ? 2027 : fiscalYear})
               </p>
             </div>
             <div
@@ -812,7 +812,7 @@ export function DashboardPage({
                       ].join(' ')}
                       style={{ backgroundColor: item.colorVar }}
                     />
-                    <span>{item.key}</span>
+                    <span>{tr(item.key)}</span>
                   </button>
                 );
               })}
@@ -834,7 +834,7 @@ export function DashboardPage({
                   axisLine={false}
                   tickLine={false}
                   width={62}
-                  tickFormatter={(v) => `${fmt(Number(v) / 1_000_000, 1)} Mio.`}
+                  tickFormatter={(v) => mioAxis(Number(v) / 1_000_000)}
                 />
                 <Tooltip
                   cursor={{ fill: 'var(--fs-surface-2)', opacity: 0.45 }}
@@ -860,6 +860,7 @@ export function DashboardPage({
                     <Bar
                       key={seriesKey}
                       dataKey={seriesKey}
+                      name={tr(seriesKey)}
                       fill={colorVar}
                       fillOpacity={isMatch ? 1 : 0.18}
                       radius={[4, 4, 0, 0]}
@@ -882,10 +883,10 @@ export function DashboardPage({
         <article className="lg:col-span-5 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col min-w-0">
           <div className="mb-3">
             <h2 className="text-[16px] font-semibold text-[var(--fs-ink)]">
-              Kostenverteilung
+              {tr("Kostenverteilung")}
             </h2>
             <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-              Anteil an den operativen Aufwendungen ({fiscalYear})
+              {tr("Anteil an den operativen Aufwendungen (")}{fiscalYear})
             </p>
           </div>
 
@@ -950,12 +951,12 @@ export function DashboardPage({
                           {money(focused.value)}
                         </span>
                         <span className="text-[10.5px] font-mono-num text-[var(--fs-ink-3)] mt-0.5">
-                          {fmt(focused.share, 1)} %
+                          {pct(focused.share, 1)}
                         </span>
                       </>
                     ) : (
                       <>
-                        <span className="text-[11px] text-[var(--fs-ink-3)]">Gesamt</span>
+                        <span className="text-[11px] text-[var(--fs-ink-3)]">{tr("Gesamt")}</span>
                         <AnimatedNumber
                           value={activeResult[5]}
                           format={moneyShort}
@@ -1007,7 +1008,7 @@ export function DashboardPage({
                     <div className="text-right font-mono-num shrink-0">
                       <AnimatedNumber
                         value={entry.share}
-                        format={(n) => `${fmt(n, 1)} %`}
+                        format={(n) => `${fmt(n, 1)}${pctUnit()}`}
                         duration={620}
                         delay={idx * 45}
                         className="font-semibold text-[var(--fs-ink)]"

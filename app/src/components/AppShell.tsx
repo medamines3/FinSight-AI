@@ -1,4 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import {Unavailable} from './Unavailable';
+import {
+  getLang,
+  getServerLang,
+  locale,
+  readStoredLang,
+  setLang,
+  subscribeLang,
+  tr,
+} from '@/lib/i18n';
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+
+
 import { Menu, Moon, Sun, Sparkles, FileSpreadsheet } from 'lucide-react';
 import {
   BASE_2026,
@@ -11,62 +32,97 @@ import {
   type BaseTuple,
   type RatesTuple,
   type ScenarioIndex,
-} from './lib/finance';
-import { extractFinJson } from './lib/markdown';
+} from '@/lib/finance';
+import { extractFinJson } from '@/lib/markdown';
 import {
   detectRuntime,
   forgetStoredCredentials,
   sendAssistantMessage,
   type BackendRuntime,
   type ConnectionCredentials,
-} from './lib/assistant';
-import { Sidebar, NAV_ITEMS, type PageId } from './components/Sidebar';
+} from '@/lib/assistant';
+
+import { Sidebar, NAV_ITEMS, PAGE_PATHS, type PageId } from '@/components/Sidebar';
 import {
   AssistantDrawer,
   buildPlanPreview,
   buildResearchPreview,
   type AssistantMode,
   type ChatMessage,
-} from './components/AssistantDrawer';
-import {
-  ExcelImportModal,
-  type ExcelImportResult,
-} from './components/ExcelImportModal';
-import { DashboardPage, type FiscalYear } from './pages/DashboardPage';
-import { ScenariosPage } from './pages/ScenariosPage';
-import { SensitivityPage } from './pages/SensitivityPage';
-import { ResearchPage, type ResearchResultState } from './pages/ResearchPage';
-import { MarketPage } from './pages/MarketPage';
-import { ReportsPage } from './pages/ReportsPage';
+} from '@/components/AssistantDrawer';
+import type { ExcelImportResult } from '@/components/ExcelImportModal';
+import type { FiscalYear } from '@/components/views/DashboardPage';
+import type { ResearchResultState } from '@/components/views/ResearchPage';
+
+// The spreadsheet reader is large, so it loads only when the import window is first opened.
+const ExcelImportModal = lazy(() =>
+  import('@/components/ExcelImportModal').then((m) => ({ default: m.ExcelImportModal }))
+);
 
 const VALID_PAGES: PageId[] = ['dashboard', 'szenarien', 'sensitivitaet', 'research', 'market', 'berichte'];
 
-function getInitialPage(): PageId {
-  if (typeof window === 'undefined') return 'dashboard';
-  const h = window.location.hash.replace(/^#/, '') as PageId;
-  return VALID_PAGES.includes(h) ? h : 'dashboard';
+function pageFromPath(pathname: string): PageId {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  return VALID_PAGES.find((id) => PAGE_PATHS[id] === clean) ?? 'dashboard';
 }
+
+export interface FinSightState {
+  companyName: string;
+  companyLogo: string | null;
+  setCompanyName: (name: string) => void;
+  setCompanyLogo: (logo: string | null) => void;
+  fiscalYear: FiscalYear;
+  setFiscalYear: (year: FiscalYear) => void;
+  selectedScenario: ScenarioIndex;
+  selectScenario: (idx: ScenarioIndex) => void;
+  rates: RatesTuple;
+  changeRate: (index: number, value: number) => void;
+  resetRates: () => void;
+  baseValues: BaseTuple;
+  importFileName: string | null;
+  clearImport: () => void;
+  aiBrief: string | null;
+  aiBriefLoading: boolean;
+  aiBriefNote: string;
+  requestAiBrief: () => void;
+  researchResult: ResearchResultState | null;
+  researchLoading: boolean;
+  researchError: string | null;
+  startResearch: (question: string) => void;
+  openAssistantResearch: (question?: string) => void;
+  renameResearchResult: (name: string) => void;
+}
+
+const FinSightContext = createContext<FinSightState | null>(null);
+
+/** Planning state shared by every screen; it lives in the shell so it survives navigation. */
+export function useFinSight(): FinSightState {
+  const ctx = useContext(FinSightContext);
+  if (!ctx) throw new Error('useFinSight must be used inside AppShell');
+  return ctx;
+}
+
+const DEFAULT_PLAN_DRAFT =
+  'Welche zwei Faktoren erklären die Veränderung des EBITDA gegenüber 2026 am stärksten? Zeige die Beträge und antworte in höchstens 80 Wörtern.';
+const EN_DEFAULT_PLAN_DRAFT =
+  'Which two factors best explain the change in EBITDA versus 2026? Show the amounts and answer in no more than 80 words.';
+const DEFAULT_STATUS = 'Lokaler Modus · Verbindung über das Zahnrad-Symbol oben rechts konfigurieren.';
+const EN_DEFAULT_STATUS = 'Local mode · Set up the connection via the settings icon at the top right.';
 
 function nowTime(): string {
-  return new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return new Date().toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function App() {
-  const [activePage, setActivePage] = useState<PageId>(getInitialPage);
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('fs-theme') !== 'light';
-    } catch {
-      return true;
-    }
-  });
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('fs-collapsed') === '1';
-    } catch {
-      return false;
-    }
-  });
+const isPublic = import.meta.env.MODE === 'public';
+export function AppShell({ children,pathname }: { children: ReactNode; pathname:string }) {
+  const activePage = pageFromPath(pathname);
+  // German on the server and first render; the saved language is applied after mount.
+  const lang = useSyncExternalStore(subscribeLang, getLang, getServerLang);
+  // Saved preferences are read after mount so the server and first client render agree.
+  const [prefsReady, setPrefsReady] = useState(false);
+  const [darkMode, setDarkMode] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [importEverOpened, setImportEverOpened] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Company identity & planning state
@@ -105,12 +161,12 @@ export default function App() {
   const [planMessages, setPlanMessages] = useState<ChatMessage[]>([]);
   const [researchMessages, setResearchMessages] = useState<ChatMessage[]>([]);
   const [planDraft, setPlanDraft] = useState(
-    'Welche zwei Faktoren erklären die Veränderung des EBITDA gegenüber 2026 am stärksten? Zeige die Beträge und antworte in höchstens 80 Wörtern.'
+    tr('Welche zwei Faktoren erklären die Veränderung des EBITDA gegenüber 2026 am stärksten? Zeige die Beträge und antworte in höchstens 80 Wörtern.')
   );
   const [researchDraft, setResearchDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState(
-    'Lokaler Modus · Verbindung über das Zahnrad-Symbol oben rechts konfigurieren.'
+    tr('Lokaler Modus · Verbindung über das Zahnrad-Symbol oben rechts konfigurieren.')
   );
 
   // Research page state
@@ -120,13 +176,14 @@ export default function App() {
 
   // Detect runtime once on boot
   useEffect(() => {
+    if (isPublic) return;
     let active = true;
     detectRuntime().then((rt) => {
       if (!active) return;
       setRuntime(rt);
       setStored(rt.vaultReady);
       if (rt.vaultReady) {
-        setStatusMessage('Gesicherter Zugang geladen · Bereit für Ihre Anfrage.');
+        setStatusMessage(tr('Gesicherter Zugang geladen · Bereit für Ihre Anfrage.'));
       }
     });
     return () => {
@@ -134,8 +191,36 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    try {
+      setDarkMode(localStorage.getItem('fs-theme') !== 'light');
+      setSidebarCollapsed(localStorage.getItem('fs-collapsed') === '1');
+      setLang(readStoredLang());
+    } catch {
+      // ignore storage errors
+    }
+    setPrefsReady(true);
+  }, []);
+
+  // Keep the page language and browser tab title in step with the chosen language.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    const label = NAV_ITEMS.find((item) => item.id === activePage)?.label ?? 'Dashboard';
+    document.title =
+      activePage === 'dashboard'
+        ? tr('FinSight AI · Finanzplanung & Analyse 2027')
+        : `${tr(label)} · FinSight AI`;
+  }, [lang, activePage]);
+
+  // The sample question in the assistant follows the language while it is untouched.
+  useEffect(() => {
+    setPlanDraft((d) => (d === DEFAULT_PLAN_DRAFT || d === EN_DEFAULT_PLAN_DRAFT ? tr(DEFAULT_PLAN_DRAFT) : d));
+    setStatusMessage((m) => (m === DEFAULT_STATUS || m === EN_DEFAULT_STATUS ? tr(DEFAULT_STATUS) : m));
+  }, [lang]);
+
   // Sync theme to document root
   useEffect(() => {
+    if (!prefsReady) return;
     const root = document.documentElement;
     root.classList.toggle('dark', darkMode);
     root.setAttribute('data-theme', darkMode ? 'dark' : 'light');
@@ -144,30 +229,20 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-  }, [darkMode]);
+  }, [darkMode, prefsReady]);
 
   // Sync sidebar collapse preference
   useEffect(() => {
+    if (!prefsReady) return;
     try {
       localStorage.setItem('fs-collapsed', sidebarCollapsed ? '1' : '0');
     } catch {
       // ignore storage errors
     }
-  }, [sidebarCollapsed]);
-
-  // Sync hash navigation
-  useEffect(() => {
-    const onHash = () => setActivePage(getInitialPage());
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, []);
+  }, [sidebarCollapsed, prefsReady]);
 
   const navigate = (page: PageId) => {
-    setActivePage(page);
-    if (window.location.hash !== `#${page}`) {
-      window.location.hash = page;
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.location.hash = PAGE_PATHS[page];
   };
 
   const handleSelectScenario = (idx: ScenarioIndex) => {
@@ -220,12 +295,13 @@ export default function App() {
 
   // Executive AI Brief request (matches original FinSight_Connect_5c99b68b.py prompt & checks)
   const handleRequestAiBrief = async () => {
+    if (isPublic) {setAssistantOpen(true); return;}
     if (aiBriefLoading || busy) return;
     if (!isConfigured) {
       setAssistantMode('plan');
       setAssistantOpen(true);
       setStatusMessage(
-        'Für das KI-Kurzfazit bitte zuerst die Verbindung im Einstellungsbereich konfigurieren.'
+        tr('Für das KI-Kurzfazit bitte zuerst die Verbindung im Einstellungsbereich konfigurieren.')
       );
       return;
     }
@@ -240,11 +316,14 @@ export default function App() {
     const timer = setTimeout(() => ctrl.abort(), 175_000);
     try {
       const text =
-        `Kurzfazit zu bereits berechneten Planzahlen, keine weitere Recherche. ` +
-        `Antworte nur mit einem einfachen deutschen Satz, höchstens 14 Wörter, ohne Überschrift, ohne Zahlen. ` +
-        `Erkläre die EBITDA-Entwicklung anhand des stärksten Treibers. Keine erfundenen Gründe. ` +
-        `${fiscalYear} ${SCENARIO_TITLES[selectedScenario]} gegenüber 2026 in EUR: EBITDA-Veränderung ${active[6] - prior[6]}. ` +
-        `Beiträge zum EBITDA: ${LINE_NAMES.map((n, i) => `${n} ${(active[i] - baseValues[i]) * (i ? -1 : 1)}`).join(', ')}`;
+        tr(`Kurzfazit zu bereits berechneten Planzahlen, keine weitere Recherche. `) +
+        tr(`Antworte nur mit einem einfachen deutschen Satz, höchstens 14 Wörter, ohne Überschrift, ohne Zahlen. `) +
+        tr(`Erkläre die EBITDA-Entwicklung anhand des stärksten Treibers. Keine erfundenen Gründe. `) +
+        tr(
+          `${fiscalYear} ${SCENARIO_TITLES[selectedScenario]} gegenüber 2026 in EUR: EBITDA-Veränderung ${active[6] - prior[6]}. `,
+          `${fiscalYear} ${SCENARIO_TITLES[selectedScenario]} versus 2026 in EUR: EBITDA change ${active[6] - prior[6]}. `,
+        ) +
+        `${tr('Beiträge zum EBITDA', 'Contributions to EBITDA')}: ${LINE_NAMES.map((n, i) => `${n} ${(active[i] - baseValues[i]) * (i ? -1 : 1)}`).join(', ')}`;
 
       const res = await sendAssistantMessage({
         runtime,
@@ -257,7 +336,7 @@ export default function App() {
 
       if (!res.ok || !res.output) {
         if (res.vaultExpired) setStored(false);
-        throw new Error(res.error || 'Keine Antwort erhalten.');
+        throw new Error(res.error || tr('Keine Antwort erhalten.'));
       }
 
       if (res.storage === 'saved') {
@@ -274,17 +353,17 @@ export default function App() {
             x.length > 16 &&
             !/^[#|>]/.test(x) &&
             x.split(/\s+/).length <= 16 &&
-            /EBITDA|Ergebnis|Marge|Gewinn/i.test(x)
+            /EBITDA|Ergebnis|Marge|Gewinn|margin|profit|earnings|result/i.test(x)
         );
 
       if (!candidate || candidate.length > 140) {
-        throw new Error('Antwortformat nicht eindeutig.');
+        throw new Error(tr('Antwortformat nicht eindeutig.'));
       }
 
       setAiBriefMap((prev) => ({ ...prev, [key]: candidate }));
       setAiBriefNote('');
     } catch {
-      setAiBriefNote('KI-Antwort derzeit nicht verfügbar. Berechnete Kurzfassung bleibt aktiv.');
+      setAiBriefNote(tr('KI-Antwort derzeit nicht verfügbar. Berechnete Kurzfassung bleibt aktiv.'));
     } finally {
       clearTimeout(timer);
       setAiBriefLoading(false);
@@ -297,13 +376,14 @@ export default function App() {
     userQuestion: string,
     opts?: { fromResearchPage?: boolean }
   ) => {
+    if (isPublic) {setAssistantOpen(true); return;}
     if (busy) return;
     const trimmed = userQuestion.trim();
     if (!trimmed) return;
 
     if (!isConfigured) {
       const msg =
-        'Kein aktiver Analysedienst verbunden. Bitte öffnen Sie „Verbindung konfigurieren“ im KI-Assistenten und tragen Sie URL sowie Zugangsdaten ein.';
+        tr('Kein aktiver Analysedienst verbunden. Bitte öffnen Sie „Verbindung konfigurieren“ im KI-Assistenten und tragen Sie URL sowie Zugangsdaten ein.');
       if (opts?.fromResearchPage) {
         setResearchError(msg);
       } else {
@@ -330,7 +410,7 @@ export default function App() {
     ]);
 
     setBusy(true);
-    setStatusMessage('Analyse läuft …');
+    setStatusMessage(tr('Analyse läuft …'));
     if (opts?.fromResearchPage) {
       setResearchLoading(true);
       setResearchError(null);
@@ -356,12 +436,12 @@ export default function App() {
       }
 
       if (!res.ok || !res.output) {
-        const errText = res.error || 'Analyse konnte nicht abgeschlossen werden.';
+        const errText = res.error || tr('Analyse konnte nicht abgeschlossen werden.');
         setMessages((prev) => [
           ...prev,
           { id: crypto.randomUUID(), role: 'error', text: errText, timestamp: nowTime() },
         ]);
-        setStatusMessage('Keine Antwort übernommen. Bitte Verbindung prüfen.');
+        setStatusMessage(tr('Keine Antwort übernommen. Bitte Verbindung prüfen.'));
         if (opts?.fromResearchPage) setResearchError(errText);
         return;
       }
@@ -390,7 +470,7 @@ export default function App() {
 
         setResearchResult({
           name: extracted.data?.name || guess,
-          period: extracted.data?.period || 'Rechercheergebnis',
+          period: extracted.data?.period || tr('Rechercheergebnis'),
           text: extracted.cleanText || res.output,
           data: extracted.data,
           query: trimmed,
@@ -400,13 +480,13 @@ export default function App() {
 
       setStatusMessage(
         res.storage === 'saved'
-          ? 'Antwort erhalten · Zugang sicher gespeichert.'
+          ? tr('Antwort erhalten · Zugang sicher gespeichert.')
           : res.storage === 'failed'
-          ? 'Antwort erhalten · Speicherung nicht verfügbar.'
-          : 'Antwort erhalten. Zahlen mit den Originalquellen abgleichen.'
+          ? tr('Antwort erhalten · Speicherung nicht verfügbar.')
+          : tr('Antwort erhalten. Zahlen mit den Originalquellen abgleichen.')
       );
     } catch {
-      const msg = 'Die Anfrage konnte nicht verarbeitet werden.';
+      const msg = tr('Die Anfrage konnte nicht verarbeitet werden.');
       setMessages((prev) => [
         ...prev,
         { id: crypto.randomUUID(), role: 'error', text: msg, timestamp: nowTime() },
@@ -430,7 +510,7 @@ export default function App() {
       setPlanMessages([]);
       setPlanDraft('');
     }
-    setStatusMessage('Neue Sitzung bereit.');
+    setStatusMessage(tr('Neue Sitzung bereit.'));
   };
 
   const handleForgetCredentials = async () => {
@@ -439,17 +519,54 @@ export default function App() {
     if (ok) {
       setStored(false);
       setCreds({ url: '', user: '', pw: '', remember: true });
-      setStatusMessage('Gespeicherter Zugang wurde entfernt.');
+      setStatusMessage(tr('Gespeicherter Zugang wurde entfernt.'));
     } else {
-      setStatusMessage('Gespeicherter Zugang konnte nicht entfernt werden.');
+      setStatusMessage(tr('Gespeicherter Zugang konnte nicht entfernt werden.'));
     }
   };
 
   const currentNavLabel =
     NAV_ITEMS.find((item) => item.id === activePage)?.label ?? 'Dashboard';
+  const currentNavLabelText = tr(currentNavLabel);
 
   const custom = isCustomRates(rates, selectedScenario);
-  const scenarioLabel = `${SCENARIO_TITLES[selectedScenario]}${custom ? ' · angepasst' : ''}`;
+  const scenarioLabel = `${SCENARIO_TITLES[selectedScenario]}${custom ? tr(' · angepasst') : ''}`;
+
+  const state: FinSightState = {
+    companyName,
+    companyLogo,
+    setCompanyName,
+    setCompanyLogo,
+    fiscalYear,
+    setFiscalYear,
+    selectedScenario,
+    selectScenario: handleSelectScenario,
+    rates,
+    changeRate: handleRateChange,
+    resetRates: handleResetRates,
+    baseValues,
+    importFileName,
+    clearImport: handleClearImport,
+    aiBrief: activeBrief,
+    aiBriefLoading,
+    aiBriefNote,
+    requestAiBrief: () => void handleRequestAiBrief(),
+    researchResult,
+    researchLoading,
+    researchError,
+    startResearch: (q) => {
+      setAssistantMode('research');
+      setResearchDraft(q);
+      void executeAssistantSend('research', q, { fromResearchPage: true });
+    },
+    openAssistantResearch: (q) => {
+      setAssistantMode('research');
+      if (q) setResearchDraft(q);
+      setAssistantOpen(true);
+    },
+    renameResearchResult: (name) =>
+      setResearchResult((prev) => (prev ? { ...prev, name } : prev)),
+  };
 
   return (
     <div className="min-h-screen flex bg-[var(--fs-bg)] text-[var(--fs-ink)]">
@@ -457,7 +574,6 @@ export default function App() {
         activePage={activePage}
         collapsed={sidebarCollapsed}
         mobileOpen={mobileMenuOpen}
-        onNavigate={navigate}
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
@@ -469,7 +585,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Menü öffnen"
+              aria-label={tr("Menü öffnen")}
               aria-expanded={mobileMenuOpen}
               className="lg:hidden p-2 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[var(--fs-ink-2)] hover:text-[var(--fs-accent)] hover:border-[var(--fs-accent)] active:scale-95 transition-all duration-200 cursor-pointer shrink-0"
             >
@@ -483,7 +599,7 @@ export default function App() {
 
             <div className="hidden md:flex items-center gap-2 min-w-0 text-[13.5px]">
               <span className="font-display font-semibold text-[var(--fs-ink)] truncate">
-                {currentNavLabel}
+                {currentNavLabelText}
               </span>
               {activePage !== 'research' && activePage !== 'market' && (
                 <>
@@ -509,14 +625,17 @@ export default function App() {
               className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 fs-sparkle-anim" />
-              <span>KI-Assistent</span>
+              <span>{tr("KI-Assistent")}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setImportOpen(true)}
-              title="Finanzdaten aus Excel oder CSV importieren"
-              aria-label="Excel importieren"
+              onClick={() => {
+                setImportEverOpened(true);
+                setImportOpen(true);
+              }}
+              title={tr("Finanzdaten aus Excel oder CSV importieren")}
+              aria-label={tr("Excel importieren")}
               className={[
                 'inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
                 importFileName
@@ -526,17 +645,41 @@ export default function App() {
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">
-                {importFileName ? 'Excel aktiv' : 'Excel importieren'}
+                {importFileName ? tr('Excel aktiv') : tr('Excel importieren')}
               </span>
             </button>
           </div>
 
           <div className="flex items-center justify-end gap-2 shrink-0">
+            <div
+              role="group"
+              aria-label={tr('Sprache', 'Language')}
+              className="flex items-center p-0.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[12px] font-semibold"
+            >
+              {(['de', 'en'] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setLang(code)}
+                  aria-pressed={lang === code}
+                  title={code === 'de' ? 'Deutsch' : 'English'}
+                  aria-label={code === 'de' ? 'Deutsch' : 'English'}
+                  className={[
+                    'px-2 h-7 rounded-md uppercase tracking-wide transition-colors cursor-pointer',
+                    lang === code
+                      ? 'bg-[var(--fs-accent)] text-white dark:text-[#070d1c]'
+                      : 'text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)]',
+                  ].join(' ')}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => setDarkMode((v) => !v)}
-              aria-label={darkMode ? 'Helles Design aktivieren' : 'Dunkles Design aktivieren'}
-              title={darkMode ? 'Helles Design' : 'Dunkles Design'}
+              aria-label={darkMode ? tr('Helles Design aktivieren') : tr('Dunkles Design aktivieren')}
+              title={darkMode ? tr('Helles Design') : tr('Dunkles Design')}
               className="w-9 h-9 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] grid place-items-center text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:border-[var(--fs-line-strong)] transition-colors cursor-pointer"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -546,93 +689,7 @@ export default function App() {
 
         {/* Main Content */}
         <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-          {activePage === 'dashboard' && (
-            <DashboardPage key={importFileName ?? "default"}
-              onClearImport={handleClearImport}
-              companyName={companyName}
-              companyLogo={companyLogo}
-              onCompanyNameChange={setCompanyName}
-              onCompanyLogoChange={setCompanyLogo}
-              selectedScenario={selectedScenario}
-              onSelectScenario={handleSelectScenario}
-              rates={rates}
-              onRateChange={handleRateChange}
-              onResetRates={handleResetRates}
-              fiscalYear={fiscalYear}
-              onFiscalYearChange={setFiscalYear}
-              aiBrief={activeBrief}
-              aiBriefLoading={aiBriefLoading}
-              aiBriefNote={aiBriefNote}
-              onRequestAiBrief={handleRequestAiBrief}
-              baseValues={baseValues}
-              importFileName={importFileName}
-            />
-          )}
-
-          {activePage === 'szenarien' && (
-            <ScenariosPage
-              selectedScenario={selectedScenario}
-              onSelectScenario={handleSelectScenario}
-              rates={rates}
-              onRateChange={handleRateChange}
-              onResetRates={handleResetRates}
-              baseValues={baseValues}
-              importFileName={importFileName}
-            />
-          )}
-
-          {activePage === 'sensitivitaet' && (
-            <SensitivityPage
-              selectedScenario={selectedScenario}
-              onSelectScenario={handleSelectScenario}
-              rates={rates}
-              baseValues={baseValues}
-            />
-          )}
-
-          {activePage === 'research' && (
-            <ResearchPage
-              result={researchResult}
-              loading={researchLoading}
-              error={researchError}
-              onStartResearch={(q) => {
-                setAssistantMode('research');
-                setResearchDraft(q);
-                void executeAssistantSend('research', q, { fromResearchPage: true });
-              }}
-              onOpenAssistantResearch={(q) => {
-                setAssistantMode('research');
-                if (q) setResearchDraft(q);
-                setAssistantOpen(true);
-              }}
-              onRenameResult={(name) =>
-                setResearchResult((prev) => (prev ? { ...prev, name } : prev))
-              }
-            />
-          )}
-
-          {activePage === 'market' && (
-            <MarketPage
-              companyName={companyName || 'Finanzplanung'}
-              baseValues={baseValues}
-              importFileName={importFileName}
-              onAskMarketResearch={(prompt) => {
-                setAssistantMode('research');
-                setResearchDraft(prompt);
-                setAssistantOpen(true);
-              }}
-            />
-          )}
-
-          {activePage === 'berichte' && (
-            <ReportsPage
-              companyName={companyName || 'Finanzplanung'}
-              selectedScenario={selectedScenario}
-              rates={rates}
-              baseValues={baseValues}
-              importFileName={importFileName}
-            />
-          )}
+          <FinSightContext.Provider key={lang} value={state}>{children}</FinSightContext.Provider>
         </main>
 
         {/* Clean minimal footer */}
@@ -642,7 +699,7 @@ export default function App() {
       </div>
 
       {/* Expandable AI Financial Assistant */}
-      <AssistantDrawer fiscalYear={chatYear}
+      {isPublic ? (assistantOpen && <Unavailable close={()=>setAssistantOpen(false)} />) : <AssistantDrawer fiscalYear={chatYear}
         open={assistantOpen}
         onClose={() => setAssistantOpen(false)}
         mode={assistantMode}
@@ -667,19 +724,23 @@ export default function App() {
           setAssistantOpen(false);
           navigate('research');
         }}
-      />
+      />}
 
       {/* Client-side Excel / CSV Import Modal */}
-      <ExcelImportModal
-        key={String(importOpen)}
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        currentBase={baseValues}
-        currentCompanyName={companyName}
-        activeImportName={importFileName}
-        onApply={handleApplyExcelImport}
-        onClearImport={handleClearImport}
-      />
+      {importEverOpened && (
+        <Suspense fallback={null}>
+          <ExcelImportModal
+            key={String(importOpen)}
+            open={importOpen}
+            onClose={() => setImportOpen(false)}
+            currentBase={baseValues}
+            currentCompanyName={companyName}
+            activeImportName={importFileName}
+            onApply={handleApplyExcelImport}
+            onClearImport={handleClearImport}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

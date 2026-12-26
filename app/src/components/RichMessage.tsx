@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import React from 'react';
 import {
   ResponsiveContainer,
@@ -14,8 +15,8 @@ import {
   tokenizeInline,
   extractSources,
   type ResearchPayload,
-} from '../lib/markdown';
-import { fmt } from '../lib/finance';
+} from '@/lib/markdown';
+import { fmt } from '@/lib/finance';
 
 function InlineContent({ text }: { text: string }) {
   const tokens = tokenizeInline(text);
@@ -160,7 +161,7 @@ export function RichMessage({
         <div className="pt-2 border-t border-[var(--fs-line)]">
           <div className="flex items-center justify-between text-[12px] text-[var(--fs-ink-3)] mb-2">
             <span className="font-medium text-[var(--fs-ink)]">
-              {structuredData?.name || 'Kennzahlenvergleich'}
+              {structuredData?.name || tr('Kennzahlenvergleich')}
             </span>
             {structuredData?.period && <span>{structuredData.period}</span>}
           </div>
@@ -200,11 +201,11 @@ export function RichMessage({
                   formatter={(value: unknown, name: unknown, props: { payload?: { unit?: string } }) => {
                     const num = typeof value === 'number' ? value : Number(value);
                     const unit = props?.payload?.unit ?? '';
-                    return [Number.isFinite(num) ? `${fmt(num, 2)} ${unit}` : 'Nicht verfügbar', String(name)];
+                    return [Number.isFinite(num) ? `${fmt(num, 2)} ${unit}` : tr('Nicht verfügbar'), String(name)];
                   }}
                 />
-                <Bar dataKey="Aktuell" fill="var(--fs-chart-total)" radius={[4, 4, 0, 0]} maxBarSize={36} />
-                <Bar dataKey="Vorperiode" fill="var(--fs-lavender)" radius={[4, 4, 0, 0]} maxBarSize={36} opacity={0.75} />
+                <Bar dataKey="Aktuell" name={tr("Aktuell")} fill="var(--fs-chart-total)" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                <Bar dataKey="Vorperiode" name={tr("Vorperiode")} fill="var(--fs-lavender)" radius={[4, 4, 0, 0]} maxBarSize={36} opacity={0.75} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -215,7 +216,7 @@ export function RichMessage({
       {sources.length > 0 && (
         <div className="pt-2 border-t border-[var(--fs-line)] space-y-1.5">
           <div className="text-[11.5px] font-medium text-[var(--fs-ink-3)]">
-            Quellenverweise ({sources.length})
+            {tr("Quellenverweise (")}{sources.length})
           </div>
           <div className="flex flex-col gap-1">
             {sources.map((src, idx) => {

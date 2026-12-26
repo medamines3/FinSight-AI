@@ -1,19 +1,25 @@
-# FinSight AI 2.2
+# FinSight AI 3.0
 
-**Interactive financial planning and company research** · German interface · English documentation
+**Interactive financial planning and company research** · German and English interface · English documentation
 
 What happens to profit if energy costs rise? In this fictional supplier’s 2027 base case, changing the energy assumption from −5% to +5% reduces EBITDA by **€40,000**. Adjust the assumptions to see which changes matter most.
 
 ![FinSight AI 2.0 showing the base scenario, margin and EBITDA bridge](docs/v2-dashboard.png)
 
+## Two editions
+
+- **Local edition** runs on your computer. Connect your own analysis service for AI chat and company research. Credentials are not bundled.
+- [**Public demo ZIP**](https://github.com/medamines3/FinSight-AI/raw/refs/heads/main/FinSight_Public_3_0.zip) is ready for static hosting. Serve the extracted folder over HTTP. It runs entirely in the browser. Excel import, scenarios and reporting work locally. AI buttons display an availability notice in German or English. No AI service is connected.
+- Use the **DE / EN** selector to switch languages. Screenshots below show the earlier 2.0 design.
+
 ## Run the dashboard locally
 
-[Download FinSight_AI_2_2.py](https://github.com/medamines3/FinSight-AI/raw/refs/heads/main/FinSight_AI_2_2.py) and open a terminal in the download folder. The single file includes the interface. Python 3.13 is recommended. No npm installation or AI account is needed for local planning.
+[Download FinSight_AI_3_0.py](https://github.com/medamines3/FinSight-AI/raw/refs/heads/main/FinSight_AI_3_0.py) and open a terminal in the download folder. The single file includes the interface. Python 3.13 is recommended. No npm installation or AI account is needed for local planning.
 
 | Platform | Command |
 | --- | --- |
-| Windows | `py -3.13 FinSight_AI_2_2.py` |
-| macOS / Linux | `python3 FinSight_AI_2_2.py` |
+| Windows | `py -3.13 FinSight_AI_3_0.py` |
+| macOS / Linux | `python3 FinSight_AI_3_0.py` |
 
 Your browser opens a local address. Keep the terminal open. Press Ctrl+C to stop the server. [Version 1](FinSight_Studio.py) remains available.
 
@@ -43,6 +49,7 @@ Use trusted sample workbooks. Do not send confidential records or commit credent
 
 - [React and TypeScript interface](app/src) · [Financial calculations](app/src/lib/finance.ts) · [Python server](app/FinSight_AI_2_0.py)
 - From the repository root, run `node tests/finance.mjs` with Node 24 and `python examples/check.py` to check the scenarios.
-- To rebuild, enter `app` and run `npm ci --legacy-peer-deps`, then `npm run build`. Run `python FinSight_AI_2_0.py` there to serve the new build. Running `python pack.py` in that directory updates both standalone downloads at the repository root, including the older 2_0 link for compatibility.
+- To rebuild, enter `app` and run `npm ci --legacy-peer-deps`, then `npm run build`. Run `python FinSight_AI_2_0.py` there to serve the new build. Running `python pack.py` in that directory updates the standalone file and the two earlier download links for compatibility.
+- To build the public demo, run `npm run build:public` inside `app`. Serve only the contents of `app/dist-public/` on a static host. Never expose the local Python server to the internet.
 
 Created by Mohammed Amine Smali.

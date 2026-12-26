@@ -1,5 +1,6 @@
+import { tr } from '@/lib/i18n';
 import React from 'react';
-import { SCENARIO_TITLES, type ScenarioIndex } from '../lib/finance';
+import { SCENARIO_TITLES, type ScenarioIndex } from '@/lib/finance';
 
 interface ScenarioSwitchProps {
   selected: ScenarioIndex;
@@ -29,7 +30,7 @@ export function ScenarioSwitch({ selected, onSelect, compact = false }: Scenario
   return (
     <div
       role="group"
-      aria-label="Szenario wählen"
+      aria-label={tr("Szenario wählen")}
       className="inline-flex items-center p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 shrink-0"
     >
       {SCENARIO_TITLES.map((title, idx) => {

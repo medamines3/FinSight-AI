@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import React, { useState } from 'react';
 import {
   ResponsiveContainer,
@@ -24,10 +25,13 @@ import {
   type BaseTuple,
   type RatesTuple,
   type ScenarioIndex,
-} from '../lib/finance';
-import { ScenarioSwitch } from '../components/ScenarioSwitch';
-import { AssumptionSliders } from '../components/AssumptionSliders';
-import { AnimatedNumber } from '../components/AnimatedNumber';
+  pctUnit,
+  ppUnit,
+  kEur,
+} from '@/lib/finance';
+import { ScenarioSwitch } from '@/components/ScenarioSwitch';
+import { AssumptionSliders } from '@/components/AssumptionSliders';
+import { AnimatedNumber } from '@/components/AnimatedNumber';
 
 interface ScenariosPageProps {
   selectedScenario: ScenarioIndex;
@@ -65,7 +69,7 @@ export function ScenariosPage({
   const allColumns = [
     { label: '2026', data: prior },
     ...SCENARIO_TITLES.map((title, idx) => ({ label: title, data: scenarios[idx] })),
-    ...(custom ? [{ label: 'Angepasst', data: active }] : []),
+    ...(custom ? [{ label: tr('Angepasst'), data: active }] : []),
   ];
 
   const barData = allColumns.map((col) => ({
@@ -80,34 +84,43 @@ export function ScenariosPage({
   const energyTarget = Math.round(baseValues[3] * 1.25);
   const energyShock = active[6] + active[3] - energyTarget;
   const materialPer1Pp = baseValues[1] / 100;
+  const targetRevenue = money(active[5] + prior[6]);
+  const energyMargin = pct(active[0] > 0 ? (energyShock / active[0]) * 100 : 0);
   const quickAnswers = [
-    `Bei konstanten Plankosten benötigt das Unternehmen ${money(
-      active[5] + prior[6]
-    )} Umsatz für ${money(prior[6])} EBITDA. ${
-      change >= 0
-        ? `Der Plan erreicht dieses Ziel mit ${money(change)} Spielraum.`
-        : `Zum Ziel fehlen ${money(-change)}.`
-    }`,
-    `Ein zusätzlicher Prozentpunkt auf die Materialkosten von 2026 kostet ${money(materialPer1Pp)}. Das EBITDA sinkt auf ${money(
-      active[6] - materialPer1Pp
-    )}.`,
-    `Bei ${money(energyTarget)} Energiekosten (+25 % ggü. Basis) und unveränderten übrigen Planwerten beträgt das EBITDA ${money(
-      energyShock
-    )} und die Marge ${pct(active[0] > 0 ? (energyShock / active[0]) * 100 : 0)}.`,
+    tr(
+      `Bei konstanten Plankosten benötigt das Unternehmen ${targetRevenue} Umsatz für ${money(prior[6])} EBITDA. ${
+        change >= 0
+          ? `Der Plan erreicht dieses Ziel mit ${money(change)} Spielraum.`
+          : `Zum Ziel fehlen ${money(-change)}.`
+      }`,
+      `With constant planned costs the company needs ${targetRevenue} in revenue for ${money(prior[6])} EBITDA. ${
+        change >= 0
+          ? `The plan reaches this target with ${money(change)} to spare.`
+          : `The plan falls ${money(-change)} short of the target.`
+      }`,
+    ),
+    tr(
+      `Ein zusätzlicher Prozentpunkt auf die Materialkosten von 2026 kostet ${money(materialPer1Pp)}. Das EBITDA sinkt auf ${money(active[6] - materialPer1Pp)}.`,
+      `One additional percentage point on the 2026 materials costs costs ${money(materialPer1Pp)}. EBITDA falls to ${money(active[6] - materialPer1Pp)}.`,
+    ),
+    tr(
+      `Bei ${money(energyTarget)} Energiekosten (+25 % ggü. Basis) und unveränderten übrigen Planwerten beträgt das EBITDA ${money(energyShock)} und die Marge ${energyMargin}.`,
+      `At ${money(energyTarget)} energy costs (+25% vs. base) and otherwise unchanged plan values, EBITDA is ${money(energyShock)} and the margin ${energyMargin}.`,
+    ),
   ];
 
-  const rowLabels = [...LINE_NAMES, 'Aufwendungen', 'EBITDA', 'EBITDA-Marge'];
+  const rowLabels = [...LINE_NAMES, tr('Aufwendungen'), 'EBITDA', tr('EBITDA-Marge')];
 
   return (
     <div className="space-y-6 fs-view-enter">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
-            Szenarioanalyse
+            {tr("Szenarioanalyse")}
           </h1>
           <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
-            Direktvergleich zwischen Optimistisch, Basis und Pessimistisch ·{' '}
-            {importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demonstrationsdaten 2027'}
+            {tr("Direktvergleich zwischen Optimistisch, Basis und Pessimistisch ·")}{' '}
+            {importFileName ? `${tr('Importiert:')} ${importFileName}` : baseValues.every(v => v === 0) ? tr('Keine Daten') : tr('Demonstrationsdaten 2027')}
           </p>
         </div>
         <ScenarioSwitch selected={selectedScenario} onSelect={onSelectScenario} compact />
@@ -154,7 +167,7 @@ export function ScenariosPage({
                   {title}
                 </span>
                 <span className="text-[12px] font-medium text-[var(--fs-accent)]">
-                  {isSelected ? 'Aktiv' : 'Auswählen'}
+                  {isSelected ? tr('Aktiv') : tr('Auswählen')}
                 </span>
               </div>
 
@@ -187,24 +200,24 @@ export function ScenariosPage({
                   </span>
                   <AnimatedNumber
                     value={deltaPct}
-                    format={(n) => `${n > 0 ? '+' : ''}${fmt(n, 1)} %`}
+                    format={(n) => `${n > 0 ? '+' : ''}${fmt(n, 1)}${pctUnit()}`}
                     duration={600}
                     delay={idx * 60 + 60}
                   />
                 </span>
-                <span className="text-[var(--fs-ink-3)]">EBITDA ggü. 2026</span>
+                <span className="text-[var(--fs-ink-3)]">{tr("EBITDA ggü. 2026")}</span>
               </div>
 
               <dl className="mt-4 pt-3 border-t border-[var(--fs-line)] grid grid-cols-2 gap-y-2 text-[12.5px]">
-                <dt className="text-[var(--fs-ink-3)]">Umsatz</dt>
+                <dt className="text-[var(--fs-ink-3)]">{tr("Umsatz")}</dt>
                 <dd className="text-right font-mono-num font-medium text-[var(--fs-ink)]">
                   <AnimatedNumber value={data[0]} format={money} duration={640} delay={idx * 60} />
                 </dd>
-                <dt className="text-[var(--fs-ink-3)]">Aufwendungen</dt>
+                <dt className="text-[var(--fs-ink-3)]">{tr("Aufwendungen")}</dt>
                 <dd className="text-right font-mono-num font-medium text-[var(--fs-ink)]">
                   <AnimatedNumber value={data[5]} format={money} duration={640} delay={idx * 60} />
                 </dd>
-                <dt className="text-[var(--fs-ink-3)]">EBITDA-Marge</dt>
+                <dt className="text-[var(--fs-ink-3)]">{tr("EBITDA-Marge")}</dt>
                 <dd className="text-right font-mono-num font-semibold text-[var(--fs-ink)]">
                   <AnimatedNumber value={data[7]} format={pct} duration={640} delay={idx * 60} />
                 </dd>
@@ -221,8 +234,8 @@ export function ScenariosPage({
             rates={rates}
             onChange={onRateChange}
             onReset={onResetRates}
-            title="Annahmen anpassen"
-            subtitle="Alle Grafiken und Tabellen werden in Echtzeit aktualisiert"
+            title={tr("Annahmen anpassen")}
+            subtitle={tr('Alle Grafiken und Tabellen werden in Echtzeit aktualisiert', 'All charts and tables update in real time')}
           />
         </div>
 
@@ -230,9 +243,9 @@ export function ScenariosPage({
           <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
             <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
               <div>
-                <h2 className="text-[16px] font-semibold">EBITDA im Szenariovergleich</h2>
+                <h2 className="text-[16px] font-semibold">{tr("EBITDA im Szenariovergleich")}</h2>
                 <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                  Ergebnisvergleich in € gegenüber dem Basisjahr 2026
+                  {tr("Ergebnisvergleich in € gegenüber dem Basisjahr 2026")}
                 </p>
               </div>
               <div
@@ -291,7 +304,7 @@ export function ScenariosPage({
                     axisLine={false}
                     tickLine={false}
                     width={68}
-                    tickFormatter={(v) => `${fmt(Number(v) / 1000, 0)} T€`}
+                    tickFormatter={(v) => kEur(Number(v) / 1000)}
                   />
                   <Tooltip
                     cursor={{ fill: 'var(--fs-surface-2)', opacity: 0.45 }}
@@ -341,9 +354,9 @@ export function ScenariosPage({
 
           <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
             <div className="mb-3">
-              <h2 className="text-[16px] font-semibold">EBITDA-Marge im Vergleich</h2>
+              <h2 className="text-[16px] font-semibold">{tr("EBITDA-Marge im Vergleich")}</h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                Prozentuale Profitabilität je Szenario
+                {tr("Prozentuale Profitabilität je Szenario")}
               </p>
             </div>
 
@@ -362,7 +375,7 @@ export function ScenariosPage({
                     axisLine={false}
                     tickLine={false}
                     width={54}
-                    tickFormatter={(v) => `${fmt(Number(v), 0)} %`}
+                    tickFormatter={(v) => `${fmt(Number(v), 0)}${pctUnit()}`}
                   />
                   <Tooltip
                     cursor={{ fill: 'var(--fs-surface-2)', opacity: 0.45 }}
@@ -373,7 +386,7 @@ export function ScenariosPage({
                       fontSize: '12.5px',
                       color: 'var(--fs-ink)',
                     }}
-                    formatter={(val: unknown) => [pct(Number(val)), 'EBITDA-Marge']}
+                    formatter={(val: unknown) => [pct(Number(val)), tr('EBITDA-Marge')]}
                   />
                   <Bar
                     dataKey="Marge"
@@ -410,9 +423,9 @@ export function ScenariosPage({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <article className="lg:col-span-8 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
           <div className="mb-3">
-            <h2 className="text-[16px] font-semibold">Dynamische Ergebnistabelle</h2>
+            <h2 className="text-[16px] font-semibold">{tr("Dynamische Ergebnistabelle")}</h2>
             <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-              Beträge in €, Abweichung des aktiven Szenarios gegenüber 2026
+              {tr("Beträge in €, Abweichung des aktiven Szenarios gegenüber 2026")}
             </p>
           </div>
 
@@ -421,7 +434,7 @@ export function ScenariosPage({
               <thead>
                 <tr className="bg-[var(--fs-surface-2)] border-b border-[var(--fs-line)]">
                   <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">
-                    Position
+                    {tr("Position")}
                   </th>
                   {allColumns.map((col) => (
                     <th
@@ -432,7 +445,7 @@ export function ScenariosPage({
                     </th>
                   ))}
                   <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">
-                    Δ aktiv
+                    {tr("Δ aktiv")}
                   </th>
                 </tr>
               </thead>
@@ -478,7 +491,7 @@ export function ScenariosPage({
                           value={diff}
                           format={
                             rIdx === 7
-                              ? (n) => `${n > 0 ? '+' : ''}${fmt(n, 2)} Pp.`
+                              ? (n) => `${n > 0 ? '+' : ''}${fmt(n, 2)}${ppUnit()}`
                               : signedMoney
                           }
                           duration={620}
@@ -493,9 +506,9 @@ export function ScenariosPage({
         </article>
 
         <article className="lg:col-span-4 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col">
-          <h2 className="text-[16px] font-semibold">Was wäre, wenn …?</h2>
+          <h2 className="text-[16px] font-semibold">{tr("Was wäre, wenn …?")}</h2>
           <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5 mb-4">
-            Direkte Schnellrechnung für das aktive Szenario
+            {tr("Direkte Schnellrechnung für das aktive Szenario")}
           </p>
 
           <div className="space-y-2">
@@ -512,7 +525,7 @@ export function ScenariosPage({
                     : 'bg-[var(--fs-surface)] border-[var(--fs-line)] text-[var(--fs-ink-2)] hover:border-[var(--fs-line-strong)] hover:text-[var(--fs-ink)]',
                 ].join(' ')}
               >
-                {qText}
+                {tr(qText)}
               </button>
             ))}
           </div>

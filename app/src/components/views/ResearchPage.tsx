@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import React, { useRef, useState } from 'react';
 import {
   ResponsiveContainer,
@@ -20,10 +21,14 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { extractSources, type ResearchPayload } from '../lib/markdown';
-import { RichMessage } from '../components/RichMessage';
-import { fmt } from '../lib/finance';
-import { AnimatedNumber } from '../components/AnimatedNumber';
+import { extractSources, type ResearchPayload } from '@/lib/markdown';
+import { RichMessage } from '@/components/RichMessage';
+import {
+  fmt,
+  pctUnit,
+  mioEur,
+} from '@/lib/finance';
+import { AnimatedNumber } from '@/components/AnimatedNumber';
 
 export interface ResearchResultState {
   name: string;
@@ -178,7 +183,7 @@ export function ResearchPage({
             Financial Research
           </h1>
           <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
-            Unternehmensrecherche mit Quellenbelegen · Es werden ausschließlich belegte Angaben angezeigt
+            {tr("Unternehmensrecherche mit Quellenbelegen · Es werden ausschließlich belegte Angaben angezeigt")}
           </p>
         </div>
 
@@ -188,7 +193,7 @@ export function ResearchPage({
           className="self-start lg:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Sparkles className="w-4 h-4 fs-sparkle-anim" />
-          <span>Im KI-Assistent öffnen</span>
+          <span>{tr("Im KI-Assistent öffnen")}</span>
         </button>
       </div>
 
@@ -201,8 +206,8 @@ export function ResearchPage({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Unternehmen, Konzernabschluss oder Branchenfrage eingeben …"
-              aria-label="Unternehmen suchen"
+              placeholder={tr("Unternehmen, Konzernabschluss oder Branchenfrage eingeben …")}
+              aria-label={tr("Unternehmen suchen")}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] text-[13.5px] text-[var(--fs-ink)] placeholder:text-[var(--fs-ink-3)]"
             />
           </div>
@@ -211,23 +216,23 @@ export function ResearchPage({
             disabled={loading || !searchQuery.trim()}
             className="px-5 py-2.5 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13.5px] font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
           >
-            {loading ? 'Analyse läuft …' : 'Recherche starten'}
+            {loading ? tr('Analyse läuft …') : tr('Recherche starten')}
           </button>
         </form>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[12px] text-[var(--fs-ink-3)] mr-1">Schnellauswahl:</span>
+          <span className="text-[12px] text-[var(--fs-ink-3)] mr-1">{tr("Schnellauswahl:")}</span>
           {SUGGESTED_QUERIES.map((sq) => (
             <button
               key={sq.label}
               type="button"
               onClick={() => {
-                setSearchQuery(sq.prompt);
-                onStartResearch(sq.prompt);
+                setSearchQuery(tr(sq.prompt));
+                onStartResearch(tr(sq.prompt));
               }}
               className="px-3 py-1.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface-2)] text-[12.5px] font-medium text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:border-[var(--fs-line-strong)] transition-colors cursor-pointer"
             >
-              {sq.label}
+              {tr(sq.label)}
             </button>
           ))}
         </div>
@@ -239,7 +244,7 @@ export function ResearchPage({
               <span className="w-1.5 h-1.5 rounded-full bg-current fs-dot-2" />
               <span className="w-1.5 h-1.5 rounded-full bg-current fs-dot-3" />
             </span>
-            <span>Analyse läuft …</span>
+            <span>{tr("Analyse läuft …")}</span>
           </div>
         )}
 
@@ -249,7 +254,7 @@ export function ResearchPage({
             <div className="space-y-1">
               <p className="font-medium">{error}</p>
               <p className="text-[12px] opacity-90">
-                Es werden keine fiktiven historischen Kennzahlen ersetzt oder simuliert. Bitte prüfen Sie die Verbindung im KI-Assistenten.
+                {tr("Es werden keine fiktiven historischen Kennzahlen ersetzt oder simuliert. Bitte prüfen Sie die Verbindung im KI-Assistenten.")}
               </p>
             </div>
           </div>
@@ -313,7 +318,7 @@ export function ResearchPage({
                         setDraftTitle(displayName);
                         setEditingTitle(true);
                       }}
-                      aria-label="Titel ändern"
+                      aria-label={tr("Titel ändern")}
                       className="p-1 rounded-md text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)] cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -321,7 +326,7 @@ export function ResearchPage({
                   </div>
                 )}
                 <div className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                  {result.period || 'Rechercheergebnis'} · {result.timestamp}
+                  {result.period || tr('Rechercheergebnis')} · {result.timestamp}
                 </div>
               </div>
             </div>
@@ -341,7 +346,7 @@ export function ResearchPage({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--fs-line)] text-[12.5px] font-medium text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:border-[var(--fs-line-strong)] cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Initialen</span>
+                <span>{tr("Initialen")}</span>
               </button>
               <input
                 ref={fileRef}
@@ -379,12 +384,12 @@ export function ResearchPage({
                             delay={idx * 55}
                           />
                         ) : (
-                          'Nicht verfügbar'
+                          tr('Nicht verfügbar')
                         )}
                       </div>
                       <div className="flex items-center justify-between text-[12px] text-[var(--fs-ink-3)] font-mono-num">
                         <span>
-                          Vorperiode:{' '}
+                          {tr("Vorperiode:")}{' '}
                           {row.previous !== null ? (
                             <AnimatedNumber
                               value={row.previous}
@@ -393,13 +398,13 @@ export function ResearchPage({
                               delay={idx * 55}
                             />
                           ) : (
-                            'Nicht verfügbar'
+                            tr('Nicht verfügbar')
                           )}
                         </span>
                         {deltaPct !== null && (
                           <AnimatedNumber
                             value={deltaPct}
-                            format={(n) => `${n > 0 ? '+' : ''}${fmt(n, 1)} %`}
+                            format={(n) => `${n > 0 ? '+' : ''}${fmt(n, 1)}${pctUnit()}`}
                             duration={600}
                             delay={idx * 55 + 60}
                             className={deltaPct >= 0 ? 'text-[var(--fs-pos)]' : 'text-[var(--fs-neg)]'}
@@ -414,9 +419,9 @@ export function ResearchPage({
               <article className="lg:col-span-5 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
                 <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
                   <div>
-                    <h3 className="text-[15px] font-semibold">Periodenvergleich</h3>
+                    <h3 className="text-[15px] font-semibold">{tr("Periodenvergleich")}</h3>
                     <p className="text-[12px] text-[var(--fs-ink-3)] mt-0.5">
-                      Grafische Darstellung der extrahierten Kennzahlen
+                      {tr("Grafische Darstellung der extrahierten Kennzahlen")}
                     </p>
                   </div>
                   <div
@@ -452,7 +457,7 @@ export function ResearchPage({
                             className="w-2.5 h-2.5 rounded-[2px]"
                             style={{ backgroundColor: leg.colorVar }}
                           />
-                          <span>{leg.key}</span>
+                          <span>{tr(leg.key)}</span>
                         </button>
                       );
                     })}
@@ -495,6 +500,7 @@ export function ResearchPage({
                       />
                       <Bar
                         dataKey="Aktuell"
+                        name={tr("Aktuell")}
                         fill="var(--fs-chart-total)"
                         fillOpacity={activeResearchSeries === null || activeResearchSeries === 'Aktuell' ? 1 : 0.18}
                         radius={[4, 4, 0, 0]}
@@ -509,6 +515,7 @@ export function ResearchPage({
                       />
                       <Bar
                         dataKey="Vorperiode"
+                        name={tr("Vorperiode")}
                         fill="var(--fs-lavender)"
                         fillOpacity={activeResearchSeries === null || activeResearchSeries === 'Vorperiode' ? 0.8 : 0.16}
                         radius={[4, 4, 0, 0]}
@@ -531,15 +538,15 @@ export function ResearchPage({
           {/* Report text + Sources */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <article className="lg:col-span-8 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-6">
-              <h3 className="text-[16px] font-semibold mb-4">Analysebericht</h3>
+              <h3 className="text-[16px] font-semibold mb-4">{tr("Analysebericht")}</h3>
               <RichMessage text={result.text} showSourcesFooter={false} />
             </article>
 
             <article className="lg:col-span-4 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-4">
               <div>
-                <h3 className="text-[15px] font-semibold">Direkte Quellenverweise</h3>
+                <h3 className="text-[15px] font-semibold">{tr("Direkte Quellenverweise")}</h3>
                 <p className="text-[12px] text-[var(--fs-ink-3)] mt-0.5">
-                  Aus der Recherche extrahierte Originalquellen
+                  {tr("Aus der Recherche extrahierte Originalquellen")}
                 </p>
               </div>
               {sources.length > 0 ? (
@@ -559,7 +566,7 @@ export function ResearchPage({
                 </div>
               ) : (
                 <p className="text-[13px] text-[var(--fs-ink-3)]">
-                  In dieser Antwort wurden keine externen URL-Quellen zurückgegeben.
+                  {tr("In dieser Antwort wurden keine externen URL-Quellen zurückgegeben.")}
                 </p>
               )}
             </article>
@@ -571,12 +578,10 @@ export function ResearchPage({
             <Search className="w-5 h-5" />
           </div>
           <h2 className="text-[17px] font-semibold text-[var(--fs-ink)]">
-            Noch keine Live-Recherche geladen
+            {tr("Noch keine Live-Recherche geladen")}
           </h2>
           <p className="text-[13.5px] text-[var(--fs-ink-3)] max-w-xl mx-auto leading-relaxed">
-            Sobald eine Verbindung zum Analysedienst besteht, werden hier Unternehmenskennzahlen,
-            Periodenvergleiche, Risikobewertungen und verifizierte Quellenverweise angezeigt.
-            Es werden bewusst keine historischen Zahlen erfunden.
+            {tr("Sobald eine Verbindung zum Analysedienst besteht, werden hier Unternehmenskennzahlen, Periodenvergleiche, Risikobewertungen und verifizierte Quellenverweise angezeigt. Es werden bewusst keine historischen Zahlen erfunden.")}
           </p>
         </section>
       )}
@@ -584,9 +589,9 @@ export function ResearchPage({
       {/* Competitor Comparison Workspace (user-entered verified data only) */}
       <section className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-4">
         <div>
-          <h2 className="text-[16px] font-semibold">Wettbewerbsvergleich (Eigene oder belegte Werte)</h2>
+          <h2 className="text-[16px] font-semibold">{tr("Wettbewerbsvergleich (Eigene oder belegte Werte)")}</h2>
           <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-            Tragen Sie verifizierte Vergleichszahlen ein. Leere Felder werden explizit als „Nicht verfügbar“ dargestellt (nicht als 0).
+            {tr("Tragen Sie verifizierte Vergleichszahlen ein. Leere Felder werden explizit als „Nicht verfügbar“ dargestellt (nicht als 0).")}
           </p>
         </div>
 
@@ -595,28 +600,28 @@ export function ResearchPage({
             type="text"
             value={compName}
             onChange={(e) => setCompName(e.target.value)}
-            placeholder="Unternehmen *"
+            placeholder={tr("Unternehmen *")}
             className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)]"
           />
           <input
             type="text"
             value={compRev}
             onChange={(e) => setCompRev(e.target.value)}
-            placeholder="Umsatz (Mio. €)"
+            placeholder={tr("Umsatz (Mio. €)")}
             className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)] font-mono-num"
           />
           <input
             type="text"
             value={compMargin}
             onChange={(e) => setCompMargin(e.target.value)}
-            placeholder="EBITDA-Marge (%)"
+            placeholder={tr("EBITDA-Marge (%)")}
             className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)] font-mono-num"
           />
           <input
             type="text"
             value={compNote}
             onChange={(e) => setCompNote(e.target.value)}
-            placeholder="Quelle / Hinweis"
+            placeholder={tr("Quelle / Hinweis")}
             className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] text-[var(--fs-ink)]"
           />
           <button
@@ -625,7 +630,7 @@ export function ResearchPage({
             className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] px-4 py-2 text-[13px] font-medium hover:opacity-90 cursor-pointer disabled:opacity-50"
           >
             <Plus className="w-4 h-4" />
-            <span>Hinzufügen</span>
+            <span>{tr("Hinzufügen")}</span>
           </button>
         </form>
 
@@ -634,11 +639,11 @@ export function ResearchPage({
             <table className="w-full text-[13px] border-collapse whitespace-nowrap">
               <thead>
                 <tr className="bg-[var(--fs-surface-2)] border-b border-[var(--fs-line)]">
-                  <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">Unternehmen</th>
-                  <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">Umsatz (Mio. €)</th>
-                  <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">EBITDA-Marge (%)</th>
-                  <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">Quelle / Hinweis</th>
-                  <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">Aktion</th>
+                  <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">{tr("Unternehmen")}</th>
+                  <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">{tr("Umsatz (Mio. €)")}</th>
+                  <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">{tr("EBITDA-Marge (%)")}</th>
+                  <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">{tr("Quelle / Hinweis")}</th>
+                  <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">{tr("Aktion")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -652,32 +657,32 @@ export function ResearchPage({
                         {revVal !== null ? (
                           <AnimatedNumber
                             value={revVal}
-                            format={(n) => `${fmt(n, 2)} Mio. €`}
+                            format={(n) => mioEur(n)}
                             duration={580}
                           />
                         ) : (
-                          'Nicht verfügbar'
+                          tr('Nicht verfügbar')
                         )}
                       </td>
                       <td className="px-3.5 py-2.5 text-right font-mono-num text-[var(--fs-ink-2)]">
                         {marVal !== null ? (
                           <AnimatedNumber
                             value={marVal}
-                            format={(n) => `${fmt(n, 2)} %`}
+                            format={(n) => `${fmt(n, 2)}${pctUnit()}`}
                             duration={580}
                           />
                         ) : (
-                          'Nicht verfügbar'
+                          tr('Nicht verfügbar')
                         )}
                       </td>
                       <td className="px-3.5 py-2.5 text-[var(--fs-ink-3)]">
-                        {c.note || 'Keine Quelle angegeben'}
+                        {c.note || tr('Keine Quelle angegeben')}
                       </td>
                       <td className="px-3.5 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={() => setCompetitors((prev) => prev.filter((x) => x.id !== c.id))}
-                          aria-label="Entfernen"
+                          aria-label={tr("Entfernen")}
                           className="p-1.5 rounded-md text-[var(--fs-ink-3)] hover:text-[var(--fs-neg)] cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

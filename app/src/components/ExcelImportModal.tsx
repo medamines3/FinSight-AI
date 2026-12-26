@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
@@ -8,6 +9,14 @@ import {
   Check,
   AlertCircle,
   RotateCcw,
+  ShieldCheck,
+  Building2,
+  TrendingUp,
+  Package,
+  Users,
+  Zap,
+  Layers,
+  ArrowRight,
 } from 'lucide-react';
 import {
   BASE_2026,
@@ -16,7 +25,7 @@ import {
   money,
   pct,
   type BaseTuple,
-} from '../lib/finance';
+} from '@/lib/finance';
 import { AnimatedNumber } from './AnimatedNumber';
 
 export interface ExcelImportResult {
@@ -36,12 +45,15 @@ interface ExcelImportModalProps {
 }
 
 const MATCHERS: readonly RegExp[] = [
-  /umsatz|erl[oö]se|revenue|sales|gesamtleistung/i,
+  /umsatz|erl[oö]se|revenue|sales|turnover|gesamtleistung/i,
   /material|wareneinsatz|rohstoff|cogs|cost of goods/i,
-  /personal|lohn|gehalt|staff|payroll|personnel/i,
-  /energie|strom|gas|kraftstoff|energy|utilities/i,
+  /personal|lohn|gehalt|staff|payroll|personnel|wages|salar/i,
+  /energie|strom|gas|kraftstoff|energy|utilities|electricity|fuel/i,
   /sonstig|übrige|other|opex|betrieblich|gemeinkosten|admin|marketing/i,
 ];
+
+const LINE_ICONS = [TrendingUp, Package, Users, Zap, Layers] as const;
+const NONE_MATCHED = [false, false, false, false, false];
 
 function parseLocalizedNumber(raw: unknown): number | null {
   if (typeof raw === 'number') {
@@ -162,6 +174,7 @@ export function ExcelImportModal({
   const [draftCompany, setDraftCompany] = useState(currentCompanyName);
   const [matchedInfo, setMatchedInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [matched, setMatched] = useState<boolean[]>(NONE_MATCHED);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -170,6 +183,7 @@ export function ExcelImportModal({
     setDraftCompany(currentCompanyName);
     setError(null);
     setMatchedInfo(null);
+    setMatched(NONE_MATCHED);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -186,32 +200,38 @@ export function ExcelImportModal({
     const extracted = extractBaseFromRows(rows);
     if (extracted.matchedCount === 0) {
       setError(
-        'In diesem Tabellenblatt wurden keine passenden Positionen erkannt (Umsatz, Material, Personal, Energie, Sonstiges). Sie können die Werte unten manuell anpassen oder die Excel-Vorlage herunterladen.',
+        tr('In diesem Tabellenblatt wurden keine passenden Positionen erkannt (Umsatz, Material, Personal, Energie, Sonstiges). Sie können die Werte unten manuell anpassen oder die Excel-Vorlage herunterladen.'),
       );
       setMatchedInfo(null);
+      setMatched(NONE_MATCHED);
       return;
     }
     setError(null);
+    setMatched(extracted.values.map((v) => v !== null));
     setDraftValues((prev) =>
       prev.map((p, idx) => (extracted.values[idx] !== null ? String(extracted.values[idx]) : p)),
     );
     setDraftCompany(extracted.companyName ?? '');
     setMatchedInfo(
-      `${extracted.matchedCount} von 5 Positionen automatisch aus „${sheetName}“ erkannt. Bitte kurz prüfen und übernehmen.`,
+      tr(
+        `${extracted.matchedCount} von 5 Positionen automatisch aus „${sheetName}“ erkannt. Bitte kurz prüfen und übernehmen.`,
+        `${extracted.matchedCount} of 5 items recognised automatically from “${sheetName}”. Please check briefly and apply.`,
+      ),
     );
   };
 
   const handleFile = async (file: File) => {
     setError(null);
     setMatchedInfo(null);
+    setMatched(NONE_MATCHED);
 
     const ext = file.name.toLowerCase().split('.').pop() ?? '';
     if (!['xlsx', 'xls', 'csv'].includes(ext)) {
-      setError('Bitte eine Excel- oder CSV-Datei auswählen (.xlsx, .xls oder .csv).');
+      setError(tr('Bitte eine Excel- oder CSV-Datei auswählen (.xlsx, .xls oder .csv).'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError('Die Datei ist größer als 5 MB. Bitte eine kompaktere Tabelle importieren.');
+      setError(tr('Die Datei ist größer als 5 MB. Bitte eine kompaktere Tabelle importieren.'));
       return;
     }
 
@@ -219,7 +239,7 @@ export function ExcelImportModal({
       const buffer = await file.arrayBuffer();
       const wb = XLSX.read(buffer, { type: 'array' });
       if (!wb.SheetNames.length) {
-        setError('Die Datei enthält keine lesbaren Tabellenblätter.');
+        setError(tr('Die Datei enthält keine lesbaren Tabellenblätter.'));
         return;
       }
       setFileName(file.name);
@@ -228,25 +248,25 @@ export function ExcelImportModal({
       setSelectedSheet(wb.SheetNames[0]);
       parseSheet(wb, wb.SheetNames[0]);
     } catch {
-      setError('Die Datei konnte nicht gelesen werden. Bitte Format und Kodierung prüfen.');
+      setError(tr('Die Datei konnte nicht gelesen werden. Bitte Format und Kodierung prüfen.'));
     }
   };
 
   const handleDownloadTemplate = () => {
     const templateRows = [
-      ['Position', 'Wert (EUR)'],
-      ['Unternehmen', currentCompanyName],
-      ['Umsatz', BASE_2026[0]],
-      ['Material', BASE_2026[1]],
-      ['Personal', BASE_2026[2]],
-      ['Energie', BASE_2026[3]],
-      ['Sonstiges', BASE_2026[4]],
+      [tr('Position'), tr('Wert (EUR)')],
+      [tr('Unternehmen'), currentCompanyName],
+      [tr('Umsatz'), BASE_2026[0]],
+      [tr('Material'), BASE_2026[1]],
+      [tr('Personal'), BASE_2026[2]],
+      [tr('Energie'), BASE_2026[3]],
+      [tr('Sonstiges'), BASE_2026[4]],
     ];
     const ws = XLSX.utils.aoa_to_sheet(templateRows);
     ws['!cols'] = [{ wch: 24 }, { wch: 18 }];
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Basisdaten');
-    XLSX.writeFile(wb, 'FinSight_Vorlage_Basisdaten.xlsx');
+    XLSX.utils.book_append_sheet(wb, ws, tr('Basisdaten'));
+    XLSX.writeFile(wb, tr('FinSight_Vorlage_Basisdaten.xlsx'));
   };
 
   const parsedTuple: BaseTuple = draftValues.map((s) => {
@@ -263,16 +283,21 @@ export function ExcelImportModal({
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
     if (hasInvalid) {
-      setError('Bitte für alle fünf Positionen gültige Zahlen größer oder gleich 0 eintragen.');
+      setError(tr('Bitte für alle fünf Positionen gültige Zahlen größer oder gleich 0 eintragen.'));
       return;
     }
     onApply({
       baseValues: parsedTuple,
       companyName: draftCompany.trim().slice(0, 72) || undefined,
-      fileName: fileName || 'Manuell angepasst',
+      fileName: fileName || tr('Manuell angepasst'),
     });
     onClose();
   };
+
+  const matchedCount = matched.filter(Boolean).length;
+  const currentStep = fileName ? 2 : 1;
+  const steps = [tr('Datei wählen'), tr('Werte prüfen'), tr('Übernehmen')];
+  const marginWidth = Math.max(0, Math.min(100, preview[7]));
 
   return (
     <div
@@ -282,205 +307,342 @@ export function ExcelImportModal({
       aria-labelledby="excel-import-title"
     >
       <div
-        className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px]"
+        className="fs-backdrop-fade absolute inset-0 bg-[var(--fs-sidebar)]/65 backdrop-blur-[6px]"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      <div className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto fs-scroll rounded-2xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] shadow-2xl">
+      <div className="fs-modal-spring relative z-10 flex w-full max-w-2xl max-h-[92vh] flex-col overflow-hidden rounded-2xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] shadow-[var(--fs-shadow-modal)]">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-[var(--fs-line)]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[var(--fs-pos-soft)] text-[var(--fs-pos)] grid place-items-center">
-              <FileSpreadsheet className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 id="excel-import-title" className="font-display font-semibold text-[16.5px] text-[var(--fs-ink)]">
-                Daten aus Excel / CSV importieren
-              </h2>
-              <p className="text-[12px] text-[var(--fs-ink-3)]">
-                Lokal im Browser verarbeitet · Keine Daten werden nach außen gesendet
-              </p>
-            </div>
+        <div className="relative shrink-0 overflow-hidden bg-[var(--fs-hero-bg)] px-6 pt-5 pb-4 text-[var(--fs-hero-ink)]">
+          <div aria-hidden="true" className="pointer-events-none absolute top-0 left-0 right-0 h-[1.5px] overflow-hidden">
+            <div className="fs-sheen-bar h-full w-1/3 bg-linear-to-r from-transparent via-[var(--fs-hero-accent)] to-transparent" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Schließen"
-            className="p-2 rounded-lg text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:bg-[var(--fs-surface-2)] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div
+            aria-hidden="true"
+            className="fs-orb-a pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-[var(--fs-chart-up)] opacity-25 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="fs-orb-b pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-[var(--fs-lavender)] opacity-25 blur-3xl"
+          />
+
+          <div className="relative flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="fs-import-badge grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--fs-hero-border)] bg-[var(--fs-hero-ink)]/10 text-[var(--fs-hero-accent)]">
+                <FileSpreadsheet className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 id="excel-import-title" className="font-display text-[17px] font-semibold tracking-[-0.01em]">
+                  {tr("Daten aus Excel / CSV importieren")}
+                </h2>
+                <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[var(--fs-hero-muted)]">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  <span>{tr("Lokal im Browser verarbeitet · Keine Daten werden nach außen gesendet")}</span>
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={tr("Schließen")}
+              className="shrink-0 cursor-pointer rounded-lg p-2 text-[var(--fs-hero-muted)] transition-colors hover:bg-[var(--fs-hero-ink)]/10 hover:text-[var(--fs-hero-ink)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Steps */}
+          <ol className="relative mt-4 flex items-center gap-2 text-[12px]">
+            {steps.map((label, i) => {
+              const n = i + 1;
+              const done = n < currentStep;
+              const active = n === currentStep;
+              return (
+                <li key={label} className="flex min-w-0 flex-1 items-center gap-2" aria-current={active ? 'step' : undefined}>
+                  <span
+                    className={[
+                      'grid h-5.5 w-5.5 shrink-0 place-items-center rounded-full text-[11px] font-semibold transition-colors duration-300',
+                      done
+                        ? 'bg-[var(--fs-chart-up)] text-[var(--fs-hero-bg)]'
+                        : active
+                          ? 'fs-step-active bg-[var(--fs-hero-accent)] text-[var(--fs-hero-bg)]'
+                          : 'border border-[var(--fs-hero-border)] text-[var(--fs-hero-muted)]',
+                    ].join(' ')}
+                  >
+                    {done ? <Check className="h-3 w-3" /> : n}
+                  </span>
+                  <span
+                    className={[
+                      'truncate transition-colors duration-300',
+                      done || active ? 'font-medium text-[var(--fs-hero-ink)]' : 'text-[var(--fs-hero-muted)]',
+                    ].join(' ')}
+                  >
+                    {label}
+                  </span>
+                  {n < steps.length && (
+                    <span aria-hidden="true" className="relative mx-1 hidden h-px flex-1 overflow-hidden bg-[var(--fs-hero-border)] sm:block">
+                      <span
+                        className={[
+                          'absolute inset-y-0 left-0 bg-[var(--fs-chart-up)] transition-[width] duration-500 ease-out',
+                          done ? 'w-full' : 'w-0',
+                        ].join(' ')}
+                      />
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
         </div>
 
-        <form onSubmit={handleConfirm} className="p-6 space-y-5">
-          {/* Dropzone + Template Download */}
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              const f = e.dataTransfer.files?.[0];
-              if (f) void handleFile(f);
-            }}
-            className={[
-              'rounded-xl border-2 border-dashed p-5 text-center transition-colors',
-              dragging
-                ? 'border-[var(--fs-accent)] bg-[var(--fs-accent-soft)]/50'
-                : 'border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)]/50',
-            ].join(' ')}
-          >
-            <Upload className="w-6 h-6 text-[var(--fs-accent)] mx-auto mb-2" />
-            <p className="text-[13.5px] font-medium text-[var(--fs-ink)]">
-              {fileName ? `Geladene Datei: ${fileName}` : 'Excel- oder CSV-Datei hier ablegen'}
-            </p>
-            <p className="text-[12px] text-[var(--fs-ink-3)] mt-0.5 mb-3">
-              Unterstützt .xlsx, .xls und .csv (max. 5 MB)
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[12.5px] font-medium hover:opacity-90 cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Datei auswählen</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadTemplate}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] text-[12.5px] font-medium text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:border-[var(--fs-accent)] cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Vorlage herunterladen (.xlsx)</span>
-              </button>
-            </div>
-
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
+        <form onSubmit={handleConfirm} className="flex min-h-0 flex-1 flex-col">
+          <div className="fs-scroll min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
+            {/* Dropzone + Template Download */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                const f = e.dataTransfer.files?.[0];
                 if (f) void handleFile(f);
               }}
-            />
-          </div>
-
-          {/* Multi-sheet selector */}
-          {workbook && sheetNames.length > 1 && (
-            <div className="flex items-center gap-3 text-[13px]">
-              <label htmlFor="excel-sheet" className="font-medium text-[var(--fs-ink)] shrink-0">
-                Tabellenblatt:
-              </label>
-              <select
-                id="excel-sheet"
-                value={selectedSheet}
-                onChange={(e) => {
-                  const s = e.target.value;
-                  setSelectedSheet(s);
-                  parseSheet(workbook, s);
-                }}
-                className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-1.5 text-[13px] text-[var(--fs-ink)]"
+              style={{ animationDelay: '60ms' }}
+              className={[
+                'fs-stagger group rounded-xl border-2 border-dashed p-5 text-center transition-all duration-300',
+                dragging
+                  ? 'fs-drop-active scale-[1.01] border-[var(--fs-accent)] bg-[var(--fs-accent-soft)]'
+                  : fileName
+                    ? 'border-[var(--fs-pos)]/45 bg-[var(--fs-pos-soft)]/45'
+                    : 'border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)]/50 hover:border-[var(--fs-accent)]/60 hover:bg-[var(--fs-accent-soft)]/40',
+              ].join(' ')}
+            >
+              <div
+                key={fileName ?? 'empty'}
+                className={[
+                  'mx-auto mb-2.5 grid h-12 w-12 place-items-center rounded-full',
+                  fileName
+                    ? 'fs-pop-in bg-[var(--fs-pos)] text-[var(--fs-surface)]'
+                    : 'fs-upload-float bg-[var(--fs-accent-soft)] text-[var(--fs-accent)]',
+                ].join(' ')}
               >
-                {sheetNames.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+                {fileName ? <Check className="h-6 w-6" /> : <Upload className="h-5.5 w-5.5" />}
+              </div>
+              <p className="break-words text-[13.5px] font-medium text-[var(--fs-ink)]">
+                {fileName ? tr(`Geladene Datei: ${fileName}`, `Loaded file: ${fileName}`) : tr('Excel- oder CSV-Datei hier ablegen')}
+              </p>
+              <p className="mt-0.5 mb-3 text-[12px] text-[var(--fs-ink-3)]">
+                {tr("Unterstützt .xlsx, .xls und .csv (max. 5 MB)")}
+              </p>
 
-          {matchedInfo && (
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[var(--fs-pos-soft)] text-[var(--fs-pos)] text-[12.5px]">
-              <Check className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{matchedInfo}</span>
-            </div>
-          )}
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="fs-btn-lift inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--fs-accent)] px-3.5 py-2 text-[12.5px] font-medium text-[var(--fs-surface)]"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{tr("Datei auswählen")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  className="fs-btn-lift inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] px-3.5 py-2 text-[12.5px] font-medium text-[var(--fs-ink-2)] hover:border-[var(--fs-accent)] hover:text-[var(--fs-ink)]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{tr("Vorlage herunterladen (.xlsx)")}</span>
+                </button>
+              </div>
 
-          {error && (
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[var(--fs-neg-soft)] text-[var(--fs-neg)] text-[12.5px]">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* Editable Preview Fields */}
-          <div className="space-y-3">
-            <div>
-              <label htmlFor="imp-company" className="block text-[12.5px] font-medium text-[var(--fs-ink-2)] mb-1">
-                Unternehmensname
-              </label>
               <input
-                id="imp-company" placeholder="Optional – sonst wird der Dateiname verwendet"
-                type="text"
-                maxLength={72}
-                value={draftCompany}
-                onChange={(e) => setDraftCompany(e.target.value)}
-                className="w-full rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13.5px] text-[var(--fs-ink)]"
+                ref={fileRef}
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void handleFile(f);
+                }}
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {LINE_NAMES.map((label, idx) => (
-                <div key={label}>
-                  <label
-                    htmlFor={`imp-line-${idx}`}
-                    className="block text-[12px] font-medium text-[var(--fs-ink-2)] mb-1"
-                  >
-                    {label} (EUR)
-                  </label>
+            {/* Multi-sheet selector */}
+            {workbook && sheetNames.length > 1 && (
+              <div className="fs-stagger flex items-center gap-3 text-[13px]">
+                <label htmlFor="excel-sheet" className="shrink-0 font-medium text-[var(--fs-ink)]">
+                  {tr("Tabellenblatt:")}
+                </label>
+                <select
+                  id="excel-sheet"
+                  value={selectedSheet}
+                  onChange={(e) => {
+                    const s = e.target.value;
+                    setSelectedSheet(s);
+                    parseSheet(workbook, s);
+                  }}
+                  className="rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-1.5 text-[13px] text-[var(--fs-ink)]"
+                >
+                  {sheetNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {matchedInfo && (
+              <div
+                key={matchedInfo}
+                className="fs-stagger rounded-xl border border-[var(--fs-pos)]/25 bg-[var(--fs-pos-soft)] p-3 text-[12.5px] text-[var(--fs-pos)]"
+              >
+                <div className="flex items-start gap-2.5">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{matchedInfo}</span>
+                </div>
+                <div aria-hidden="true" className="mt-2.5 flex gap-1.5">
+                  {matched.map((ok, i) => (
+                    <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--fs-pos)]/20">
+                      <span
+                        style={{ animationDelay: `${120 + i * 90}ms` }}
+                        className={ok ? 'fs-bar-fill block h-full rounded-full bg-[var(--fs-pos)]' : 'hidden'}
+                      />
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div
+                key={error}
+                className="fs-shake flex items-start gap-2.5 rounded-xl border border-[var(--fs-neg)]/25 bg-[var(--fs-neg-soft)] p-3 text-[12.5px] text-[var(--fs-neg)]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* Editable Preview Fields */}
+            <div className="space-y-3">
+              <div className="fs-stagger" style={{ animationDelay: '120ms' }}>
+                <label htmlFor="imp-company" className="mb-1 block text-[12.5px] font-medium text-[var(--fs-ink-2)]">
+                  {tr("Unternehmensname")}
+                </label>
+                <div className="relative">
+                  <Building2 className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--fs-ink-3)]" />
                   <input
-                    id={`imp-line-${idx}`}
+                    id="imp-company" placeholder={tr("Optional – sonst wird der Dateiname verwendet")}
                     type="text"
-                    value={draftValues[idx]}
-                    onChange={(e) =>
-                      setDraftValues((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
-                    }
-                    className="w-full rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] px-3 py-2 text-[13px] font-mono-num text-[var(--fs-ink)]"
+                    maxLength={72}
+                    value={draftCompany}
+                    onChange={(e) => setDraftCompany(e.target.value)}
+                    className="fs-field w-full rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] py-2 pr-3 pl-9 text-[13.5px] text-[var(--fs-ink)]"
                   />
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
 
-          {/* Live Calculated Preview */}
-          <div className="grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] text-[12.5px]">
-            <div>
-              <div className="text-[var(--fs-ink-3)]">Aufwendungen</div>
-              <div className="font-mono-num font-semibold text-[var(--fs-ink)] mt-0.5">
-                <AnimatedNumber value={preview[5]} format={money} duration={560} />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {LINE_NAMES.map((label, idx) => {
+                  const Icon = LINE_ICONS[idx] ?? Layers;
+                  const ok = matched[idx];
+                  return (
+                    <div key={label} className="fs-stagger" style={{ animationDelay: `${170 + idx * 45}ms` }}>
+                      <label
+                        htmlFor={`imp-line-${idx}`}
+                        className="mb-1 flex items-center justify-between gap-2 text-[12px] font-medium text-[var(--fs-ink-2)]"
+                      >
+                        <span>{label} {tr("(EUR)")}</span>
+                        {ok && (
+                          <span className="fs-pop-in inline-flex items-center gap-1 rounded-full bg-[var(--fs-pos-soft)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--fs-pos)]">
+                            <Check className="h-3 w-3" />
+                            {tr("Erkannt")}
+                          </span>
+                        )}
+                      </label>
+                      <div className="relative">
+                        <Icon
+                          className={[
+                            'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors',
+                            ok ? 'text-[var(--fs-pos)]' : 'text-[var(--fs-ink-3)]',
+                          ].join(' ')}
+                        />
+                        <input
+                          id={`imp-line-${idx}`}
+                          type="text"
+                          inputMode="decimal"
+                          value={draftValues[idx]}
+                          onChange={(e) =>
+                            setDraftValues((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
+                          }
+                          className={[
+                            'fs-field w-full rounded-lg border bg-[var(--fs-surface-2)] py-2 pr-3 pl-9 text-[13px] font-mono-num text-[var(--fs-ink)]',
+                            ok ? 'border-[var(--fs-pos)]/50' : 'border-[var(--fs-line-strong)]',
+                          ].join(' ')}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-            <div>
-              <div className="text-[var(--fs-ink-3)]">EBITDA (Basis)</div>
-              <div
-                className={[
-                  'font-mono-num font-semibold mt-0.5',
-                  preview[6] < 0 ? 'text-[var(--fs-neg)]' : 'text-[var(--fs-pos)]',
-                ].join(' ')}
-              >
-                <AnimatedNumber value={preview[6]} format={money} duration={560} />
+
+            {/* Live Calculated Preview */}
+            <div
+              className="fs-stagger rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface-2)] p-4"
+              style={{ animationDelay: '400ms' }}
+            >
+              <div className="mb-3 flex items-center gap-2 text-[11.5px] font-medium text-[var(--fs-ink-3)]">
+                <span className="relative grid h-2 w-2 place-items-center">
+                  <span className="fs-live-ping absolute h-2 w-2 rounded-full bg-[var(--fs-pos)]" />
+                  <span className="relative h-1.5 w-1.5 rounded-full bg-[var(--fs-pos)]" />
+                </span>
+                <span>{tr("Live-Vorschau")}</span>
               </div>
-            </div>
-            <div className="text-right">
-              <div className="text-[var(--fs-ink-3)]">EBITDA-Marge</div>
-              <div className="font-mono-num font-semibold text-[var(--fs-ink)] mt-0.5">
-                <AnimatedNumber value={preview[7]} format={pct} duration={560} />
+              <div className="grid grid-cols-3 gap-3 text-[12.5px]">
+                <div>
+                  <div className="text-[var(--fs-ink-3)]">{tr("Aufwendungen")}</div>
+                  <div className="mt-0.5 font-mono-num text-[14.5px] font-semibold text-[var(--fs-ink)]">
+                    <AnimatedNumber value={preview[5]} format={money} duration={560} />
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[var(--fs-ink-3)]">{tr("EBITDA (Basis)")}</div>
+                  <div
+                    className={[
+                      'mt-0.5 font-mono-num text-[14.5px] font-semibold',
+                      preview[6] < 0 ? 'text-[var(--fs-neg)]' : 'text-[var(--fs-pos)]',
+                    ].join(' ')}
+                  >
+                    <AnimatedNumber value={preview[6]} format={money} duration={560} />
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[var(--fs-ink-3)]">{tr("EBITDA-Marge")}</div>
+                  <div className="mt-0.5 font-mono-num text-[14.5px] font-semibold text-[var(--fs-ink)]">
+                    <AnimatedNumber value={preview[7]} format={pct} duration={560} />
+                  </div>
+                </div>
+              </div>
+              <div aria-hidden="true" className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--fs-surface-3)]">
+                <div
+                  style={{ width: `${marginWidth}%` }}
+                  className={[
+                    'h-full rounded-full transition-[width] duration-700 ease-out',
+                    preview[6] < 0 ? 'bg-[var(--fs-neg)]' : 'bg-linear-to-r from-[var(--fs-accent)] to-[var(--fs-chart-up)]',
+                  ].join(' ')}
+                />
               </div>
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--fs-line)]">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[var(--fs-line)] bg-[var(--fs-surface)] px-6 py-4">
             {activeImportName ? (
               <button
                 type="button"
@@ -488,32 +650,33 @@ export function ExcelImportModal({
                   onClearImport();
                   onClose();
                 }}
-                className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--fs-ink-3)] hover:text-[var(--fs-neg)] cursor-pointer"
+                className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium text-[var(--fs-ink-3)] transition-colors hover:text-[var(--fs-neg)]"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Import entfernen und Werte auf null setzen</span>
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{tr("Import entfernen und Werte auf null setzen")}</span>
               </button>
             ) : (
               <span className="text-[12px] text-[var(--fs-ink-3)]">
-                Aktualisiert alle Analysen, Szenarien und Berichte sofort
+                {tr("Aktualisiert alle Analysen, Szenarien und Berichte sofort")}
               </span>
             )}
 
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="ml-auto flex items-center gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl border border-[var(--fs-line-strong)] text-[13px] font-medium text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] cursor-pointer"
+                className="cursor-pointer rounded-xl border border-[var(--fs-line-strong)] px-4 py-2 text-[13px] font-medium text-[var(--fs-ink-2)] transition-colors hover:bg-[var(--fs-surface-2)] hover:text-[var(--fs-ink)]"
               >
-                Abbrechen
+                {tr("Abbrechen")}
               </button>
               <button
                 type="submit"
                 disabled={hasInvalid}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 cursor-pointer disabled:opacity-50"
+                className="fs-btn-lift group inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--fs-accent)] px-4 py-2 text-[13px] font-medium text-[var(--fs-surface)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Check className="w-4 h-4" />
-                <span>Daten übernehmen</span>
+                <Check className="h-4 w-4" />
+                <span>{tr("Daten übernehmen")}</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </button>
             </div>
           </div>

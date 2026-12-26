@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import React, { useState } from 'react';
 import {
   ResponsiveContainer,
@@ -28,9 +29,13 @@ import {
   type BaseTuple,
   type RatesTuple,
   type ScenarioIndex,
-} from '../lib/finance';
-import { ScenarioSwitch } from '../components/ScenarioSwitch';
-import { AnimatedNumber } from '../components/AnimatedNumber';
+  pctUnit,
+  ppUnit,
+  kEur,
+  mEurAxis,
+} from '@/lib/finance';
+import { ScenarioSwitch } from '@/components/ScenarioSwitch';
+import { AnimatedNumber } from '@/components/AnimatedNumber';
 
 interface SensitivityPageProps {
   selectedScenario: ScenarioIndex;
@@ -94,10 +99,10 @@ export function SensitivityPage({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
-            Sensitivitätsanalyse
+            {tr("Sensitivitätsanalyse")}
           </h1>
           <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
-            Einflussstärke einzelner Treiber, Umsatz-Kosten-Matrix und Break-even-Verlauf ·{' '}
+            {tr("Einflussstärke einzelner Treiber, Umsatz-Kosten-Matrix und Break-even-Verlauf ·")}{' '}
             {SCENARIO_TITLES[selectedScenario]}
             {custom ? ' (angepasst)' : ''}
           </p>
@@ -110,9 +115,9 @@ export function SensitivityPage({
         <article className="lg:col-span-5 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col">
           <div className="flex items-start justify-between gap-2 mb-4">
             <div>
-              <h2 className="text-[16px] font-semibold">Einzeltreiber testen</h2>
+              <h2 className="text-[16px] font-semibold">{tr("Einzeltreiber testen")}</h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                Simuliert eine isolierte Abweichung ohne den Plan zu verändern
+                {tr("Simuliert eine isolierte Abweichung ohne den Plan zu verändern")}
               </p>
             </div>
             <button
@@ -121,12 +126,12 @@ export function SensitivityPage({
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-[var(--fs-accent)] hover:bg-[var(--fs-accent-soft)] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Auf 0
+              {tr("Auf 0")}
             </button>
           </div>
 
           <label className="text-[13px] font-medium text-[var(--fs-ink)] mb-1.5" htmlFor="sens-driver">
-            Einflussgröße
+            {tr("Einflussgröße")}
           </label>
           <select
             id="sens-driver"
@@ -136,18 +141,18 @@ export function SensitivityPage({
           >
             {LINE_NAMES.map((name, idx) => (
               <option key={name} value={idx}>
-                {name} (Basis 2026: {money(baseValues[idx])})
+                {name} {tr("(Basis 2026:")} {money(baseValues[idx])})
               </option>
             ))}
           </select>
 
           <div className="flex items-center justify-between text-[13px] mb-1">
             <label htmlFor="sens-shift" className="font-medium text-[var(--fs-ink)]">
-              Zusätzliche Änderung
+              {tr("Zusätzliche Änderung")}
             </label>
             <span className="font-mono-num font-semibold text-[var(--fs-accent)]">
               {shiftPp > 0 ? '+' : ''}
-              {fmt(shiftPp, 1)} Pp.
+              {fmt(shiftPp, 1)} {tr("Pp.")}
             </span>
           </div>
           <input
@@ -167,15 +172,15 @@ export function SensitivityPage({
             className="fs-slider"
           />
           <div className="flex justify-between text-[11px] font-mono-num text-[var(--fs-ink-3)] mt-1">
-            <span>−30 Pp.</span>
-            <span>0 Pp.</span>
-            <span>+30 Pp.</span>
+            <span>{tr("−30 Pp.")}</span>
+            <span>{tr("0 Pp.")}</span>
+            <span>{tr("+30 Pp.")}</span>
           </div>
 
           <p className="mt-4 pt-3 border-t border-[var(--fs-line)] text-[13px] text-[var(--fs-ink-2)]">
-            {LINE_NAMES[driverIdx]} gegenüber 2026:{' '}
+            {LINE_NAMES[driverIdx]} {tr("gegenüber 2026:")}{' '}
             <span className="font-mono-num font-medium text-[var(--fs-ink)]">
-              {fmt(rates[driverIdx], 1)} % → {fmt(shiftedRates[driverIdx], 1)} %
+              {pct(rates[driverIdx], 1)} → {pct(shiftedRates[driverIdx], 1)}
             </span>
           </p>
         </article>
@@ -183,9 +188,9 @@ export function SensitivityPage({
         <article className="lg:col-span-7 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col min-w-0">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
             <div>
-              <h2 className="text-[16px] font-semibold">EBITDA-Wirkung gegenüber Plan</h2>
+              <h2 className="text-[16px] font-semibold">{tr("EBITDA-Wirkung gegenüber Plan")}</h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                Echtzeit-Neuberechnung bei veränderter Einflussgröße
+                {tr("Echtzeit-Neuberechnung bei veränderter Einflussgröße")}
               </p>
             </div>
             <div
@@ -208,7 +213,7 @@ export function SensitivityPage({
               <thead>
                 <tr className="bg-[var(--fs-surface-2)] border-b border-[var(--fs-line)]">
                   <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">
-                    Kennzahl
+                    {tr("Kennzahl")}
                   </th>
                   <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">
                     Plan 2027
@@ -217,16 +222,16 @@ export function SensitivityPage({
                     Simulation
                   </th>
                   <th className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">
-                    Differenz
+                    {tr("Differenz")}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {[
-                  { label: 'Umsatz', idx: 0, margin: false },
-                  { label: 'Aufwendungen', idx: 5, margin: false },
+                  { label: tr('Umsatz'), idx: 0, margin: false },
+                  { label: tr('Aufwendungen'), idx: 5, margin: false },
                   { label: 'EBITDA', idx: 6, margin: false },
-                  { label: 'EBITDA-Marge', idx: 7, margin: true },
+                  { label: tr('EBITDA-Marge'), idx: 7, margin: true },
                 ].map((row) => {
                   const diff = stress[row.idx] - plan[row.idx];
                   const favorable = row.idx === 5 ? diff <= 0 : diff >= 0;
@@ -266,7 +271,7 @@ export function SensitivityPage({
                           value={diff}
                           format={
                             row.margin
-                              ? (n) => `${n > 0 ? '+' : ''}${fmt(n, 2)} Pp.`
+                              ? (n) => `${n > 0 ? '+' : ''}${fmt(n, 2)}${ppUnit()}`
                               : signedMoney
                           }
                           duration={600}
@@ -285,9 +290,9 @@ export function SensitivityPage({
       <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-[16px] font-semibold">Tornado-Diagramm</h2>
+            <h2 className="text-[16px] font-semibold">{tr("Tornado-Diagramm")}</h2>
             <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-              EBITDA-Spannweite bei symmetrischer Abweichung jeder Position um ±{tornadoShock} Prozentpunkte
+              {tr("EBITDA-Spannweite bei symmetrischer Abweichung jeder Position um ±")}{tornadoShock} {tr("Prozentpunkte")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -297,8 +302,8 @@ export function SensitivityPage({
             >
               {(
                 [
-                  { key: 'negative', label: 'Negativer Effekt', colorVar: 'var(--fs-chart-down)' },
-                  { key: 'positive', label: 'Positiver Effekt', colorVar: 'var(--fs-chart-up)' },
+                  { key: 'negative', label: tr('Negativer Effekt'), colorVar: 'var(--fs-chart-down)' },
+                  { key: 'positive', label: tr('Positiver Effekt'), colorVar: 'var(--fs-chart-up)' },
                 ] as const
               ).map((leg) => {
                 const isActive = activeTornadoKind === leg.key;
@@ -347,7 +352,7 @@ export function SensitivityPage({
                       : 'text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)]',
                   ].join(' ')}
                 >
-                  ±{s} Pp.
+                  ±{s} {tr("Pp.")}
                 </button>
               ))}
             </div>
@@ -368,7 +373,7 @@ export function SensitivityPage({
                 tick={{ fill: 'var(--fs-ink-3)', fontSize: 11.5 }}
                 axisLine={{ stroke: 'var(--fs-chart-grid)' }}
                 tickLine={false}
-                tickFormatter={(v) => `${signedMoney(Number(v)).replace(' €', '')}`}
+                tickFormatter={(v) => `${signedMoney(Number(v)).replace(' €', '').replace('€', '')}`}
               />
               <YAxis
                 type="category"
@@ -390,13 +395,13 @@ export function SensitivityPage({
                         {d.name}
                       </div>
                       <div className="font-mono-num text-[var(--fs-pos)]">
-                        Positiver Effekt: {signedMoney(d.high)}
+                        {tr("Positiver Effekt:")} {signedMoney(d.high)}
                       </div>
                       <div className="font-mono-num text-[var(--fs-neg)]">
-                        Negativer Effekt: {signedMoney(d.low)}
+                        {tr("Negativer Effekt:")} {signedMoney(d.low)}
                       </div>
                       <div className="font-mono-num text-[11.5px] text-[var(--fs-ink-3)] pt-1 border-t border-[var(--fs-line)]">
-                        Wirkung je +1 Pp.: {signedMoney(d.per1Pp)}
+                        {tr("Wirkung je +1 Pp.:")} {signedMoney(d.per1Pp)}
                       </div>
                     </div>
                   );
@@ -441,9 +446,9 @@ export function SensitivityPage({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         <article className="xl:col-span-6 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
           <div className="mb-4">
-            <h2 className="text-[16px] font-semibold">Umsatz-Kosten-Matrix (Heatmap)</h2>
+            <h2 className="text-[16px] font-semibold">{tr("Umsatz-Kosten-Matrix (Heatmap)")}</h2>
             <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-              Resultierendes EBITDA (€) und Marge bei gleichzeitiger Abweichung von Umsatz und Gesamtkosten
+              {tr("Resultierendes EBITDA (€) und Marge bei gleichzeitiger Abweichung von Umsatz und Gesamtkosten")}
             </p>
           </div>
 
@@ -452,11 +457,11 @@ export function SensitivityPage({
               <thead>
                 <tr>
                   <th className="p-2 text-left text-[var(--fs-ink-3)] font-medium">
-                    Kosten \ Umsatz
+                    {tr("Kosten \\ Umsatz")}
                   </th>
                   {REV_DELTAS.map((r) => (
                     <th key={r} className="p-2 text-center font-mono-num text-[var(--fs-ink-2)] font-semibold">
-                      {r > 0 ? `+${r}` : r} %
+                      {r > 0 ? `+${r}` : r}{pctUnit()}
                     </th>
                   ))}
                 </tr>
@@ -465,7 +470,7 @@ export function SensitivityPage({
                 {matrix.map((row) => (
                   <tr key={row.costPct}>
                     <th className="p-2 text-left font-mono-num text-[var(--fs-ink-2)] font-semibold whitespace-nowrap">
-                      {row.costPct > 0 ? `+${row.costPct}` : row.costPct} %
+                      {row.costPct > 0 ? `+${row.costPct}` : row.costPct}{pctUnit()}
                     </th>
                     {row.cells.map((cell) => {
                       const isCenter = cell.revPct === 0 && cell.costPct === 0;
@@ -481,14 +486,14 @@ export function SensitivityPage({
                           <div className="font-semibold text-[var(--fs-ink)] text-[11.5px]">
                             <AnimatedNumber
                               value={cell.ebitda / 1000}
-                              format={(n) => `${fmt(n, 0)} T€`}
+                              format={(n) => kEur(n)}
                               duration={560}
                             />
                           </div>
                           <div className="text-[10.5px] text-[var(--fs-ink-2)]">
                             <AnimatedNumber
                               value={cell.margin}
-                              format={(n) => `${fmt(n, 1)} %`}
+                              format={(n) => `${fmt(n, 1)}${pctUnit()}`}
                               duration={560}
                             />
                           </div>
@@ -505,9 +510,9 @@ export function SensitivityPage({
         <article className="xl:col-span-6 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
             <div>
-              <h2 className="text-[16px] font-semibold">Break-even &amp; Zielumsatz</h2>
+              <h2 className="text-[16px] font-semibold">{tr("Break-even & Zielumsatz")}</h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
-                Modellhafte Darstellung bei konstanten Plankosten ({money(plan[5])})
+                {tr("Modellhafte Darstellung bei konstanten Plankosten (")}{money(plan[5])})
               </p>
             </div>
             <div
@@ -516,8 +521,8 @@ export function SensitivityPage({
             >
               {(
                 [
-                  { key: 'revenue', label: 'Umsatzlinie', colorVar: 'var(--fs-chart-total)' },
-                  { key: 'cost', label: 'Plankosten', colorVar: 'var(--fs-chart-down)' },
+                  { key: 'revenue', label: tr('Umsatzlinie'), colorVar: 'var(--fs-chart-total)' },
+                  { key: 'cost', label: tr('Plankosten'), colorVar: 'var(--fs-chart-down)' },
                   { key: 'ebitda', label: 'EBITDA', colorVar: 'var(--fs-chart-up)' },
                 ] as const
               ).map((leg) => {
@@ -553,13 +558,13 @@ export function SensitivityPage({
 
           <div className="grid grid-cols-2 gap-3 mb-4 text-[12.5px]">
             <div className="p-3 rounded-lg bg-[var(--fs-surface-2)]">
-              <div className="text-[var(--fs-ink-3)]">Kostendeckung (EBITDA = 0 €)</div>
+              <div className="text-[var(--fs-ink-3)]">{tr("Kostendeckung (EBITDA = 0 €)")}</div>
               <div className="font-mono-num font-semibold text-[var(--fs-ink)] text-[15px] mt-0.5">
                 <AnimatedNumber value={breakEven.breakEvenRevenue} format={money} duration={650} />
               </div>
             </div>
             <div className="p-3 rounded-lg bg-[var(--fs-surface-2)]">
-              <div className="text-[var(--fs-ink-3)]">Zielumsatz (1 Mio. € EBITDA)</div>
+              <div className="text-[var(--fs-ink-3)]">{tr("Zielumsatz (1 Mio. € EBITDA)")}</div>
               <div className="font-mono-num font-semibold text-[var(--fs-accent)] text-[15px] mt-0.5">
                 <AnimatedNumber value={breakEven.targetRevenueFor1M} format={money} duration={650} delay={60} />
               </div>
@@ -575,14 +580,14 @@ export function SensitivityPage({
                   tick={{ fill: 'var(--fs-ink-3)', fontSize: 11 }}
                   axisLine={{ stroke: 'var(--fs-chart-grid)' }}
                   tickLine={false}
-                  tickFormatter={(v) => `${fmt(Number(v) / 1_000_000, 1)} M€`}
+                  tickFormatter={(v) => mEurAxis(Number(v) / 1_000_000)}
                 />
                 <YAxis
                   tick={{ fill: 'var(--fs-ink-3)', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   width={58}
-                  tickFormatter={(v) => `${fmt(Number(v) / 1_000_000, 1)} M€`}
+                  tickFormatter={(v) => mEurAxis(Number(v) / 1_000_000)}
                 />
                 <Tooltip
                   contentStyle={{
@@ -592,7 +597,7 @@ export function SensitivityPage({
                     fontSize: '12px',
                     color: 'var(--fs-ink)',
                   }}
-                  labelFormatter={(l) => `Umsatz: ${money(Number(l))}`}
+                  labelFormatter={(l) => `${tr('Umsatz')}: ${money(Number(l))}`}
                   formatter={(v: unknown, name: unknown) => [money(Number(v)), String(name)]}
                 />
                 <ReferenceLine
@@ -604,7 +609,7 @@ export function SensitivityPage({
                 <Line
                   type="monotone"
                   dataKey="revenue"
-                  name="Umsatzlinie"
+                  name={tr("Umsatzlinie")}
                   stroke="var(--fs-chart-total)"
                   strokeWidth={activeBreakLine === 'revenue' ? 3.5 : 2.2}
                   strokeOpacity={activeBreakLine === null || activeBreakLine === 'revenue' ? 1 : 0.18}
@@ -614,7 +619,7 @@ export function SensitivityPage({
                 <Line
                   type="monotone"
                   dataKey="cost"
-                  name="Plankosten (konstant)"
+                  name={tr("Plankosten (konstant)")}
                   stroke="var(--fs-chart-down)"
                   strokeWidth={activeBreakLine === 'cost' ? 3.2 : 2}
                   strokeOpacity={activeBreakLine === null || activeBreakLine === 'cost' ? 1 : 0.18}
@@ -625,7 +630,7 @@ export function SensitivityPage({
                 <Line
                   type="monotone"
                   dataKey="ebitda"
-                  name="Resultierendes EBITDA"
+                  name={tr("Resultierendes EBITDA")}
                   stroke="var(--fs-chart-up)"
                   strokeWidth={activeBreakLine === 'ebitda' ? 3.5 : 2}
                   strokeOpacity={activeBreakLine === null || activeBreakLine === 'ebitda' ? 1 : 0.18}
@@ -636,7 +641,7 @@ export function SensitivityPage({
             </ResponsiveContainer>
           </div>
           <p className="text-[11.5px] text-[var(--fs-ink-3)] mt-2">
-            Hinweis: Da keine Trennung zwischen fixen und variablen Kosten vorliegt, werden die Plankosten konstant gehalten.
+            {tr("Hinweis: Da keine Trennung zwischen fixen und variablen Kosten vorliegt, werden die Plankosten konstant gehalten.")}
           </p>
         </article>
       </div>

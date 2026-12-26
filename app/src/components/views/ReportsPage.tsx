@@ -1,3 +1,4 @@
+import { getLang, tr } from '@/lib/i18n';
 import React, { useState } from 'react';
 import {
   ResponsiveContainer,
@@ -29,8 +30,11 @@ import {
   type BaseTuple,
   type RatesTuple,
   type ScenarioIndex,
-} from '../lib/finance';
-import { AnimatedNumber } from '../components/AnimatedNumber';
+  pctUnit,
+  signedPct,
+  kEur,
+} from '@/lib/finance';
+import { AnimatedNumber } from '@/components/AnimatedNumber';
 
 interface ReportsPageProps {
   companyName: string;
@@ -56,10 +60,10 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
   const allCols = [
     { label: '2026', data: prior },
     ...SCENARIO_TITLES.map((t, idx) => ({ label: t, data: calc(DEFAULT_RATES[idx], baseValues) })),
-    ...(custom ? [{ label: 'Angepasst', data: active }] : []),
+    ...(custom ? [{ label: tr('Angepasst'), data: active }] : []),
   ];
 
-  const rowLabels = [...LINE_NAMES, 'Aufwendungen', 'EBITDA', 'EBITDA-Marge'];
+  const rowLabels = [...LINE_NAMES, tr('Aufwendungen'), 'EBITDA', tr('EBITDA-Marge')];
 
   const ebitdaChartData = allCols.map((c) => ({ name: c.label, EBITDA: c.data[6] }));
   const costDist = COST_NAMES.map((name, i) => ({
@@ -83,36 +87,57 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
 
   const risks = [
     {
-      title: `Kostenentwicklung ${biggestCostIncrease.name}`,
+      title: tr(`Kostenentwicklung ${biggestCostIncrease.name}`, `Cost development: ${biggestCostIncrease.name}`),
       detail:
         biggestCostIncrease.delta > 0
-          ? `Im Szenario ${scenarioLabel} steigt die Position ${biggestCostIncrease.name} um ${money(biggestCostIncrease.delta)} (${biggestCostIncrease.pctChange > 0 ? '+' : ''}${fmt(biggestCostIncrease.pctChange, 1)} %). Jeder zusätzliche Prozentpunkt belastet das EBITDA mit ${money(biggestCostIncrease.per1Pp)}.`
-          : `Im aktuellen Szenario ergeben sich keine steigenden Einzelkosten gegenüber 2026. Dennoch wirken Kostensteigerungen bei Material mit ${money(baseValues[1] / 100)} je +1 Pp. stark auf das Ergebnis.`,
+          ? tr(
+              `Im Szenario ${scenarioLabel} steigt die Position ${biggestCostIncrease.name} um ${money(biggestCostIncrease.delta)} (${signedPct(biggestCostIncrease.pctChange, 1)}). Jeder zusätzliche Prozentpunkt belastet das EBITDA mit ${money(biggestCostIncrease.per1Pp)}.`,
+              `In the ${scenarioLabel} scenario, ${biggestCostIncrease.name} rises by ${money(biggestCostIncrease.delta)} (${signedPct(biggestCostIncrease.pctChange, 1)}). Every additional percentage point reduces EBITDA by ${money(biggestCostIncrease.per1Pp)}.`,
+            )
+          : tr(
+              `Im aktuellen Szenario ergeben sich keine steigenden Einzelkosten gegenüber 2026. Dennoch wirken Kostensteigerungen bei Material mit ${money(baseValues[1] / 100)} je +1 Pp. stark auf das Ergebnis.`,
+              `In the current scenario no individual cost rises versus 2026. Even so, cost increases in materials weigh heavily on the result at ${money(baseValues[1] / 100)} per +1 pp.`,
+            ),
     },
     {
-      title: 'Umsatzabhängigkeit und Auslastung',
-      detail: `Ein Umsatzrückgang von 1 Prozentpunkt gegenüber 2026 reduziert das EBITDA bei unveränderten Kosten um ${money(baseValues[0] / 100)}. Für ${money(prior[6])} EBITDA werden ${money(active[5] + prior[6])} Umsatz benötigt.`,
+      title: tr('Umsatzabhängigkeit und Auslastung'),
+      detail: tr(
+        `Ein Umsatzrückgang von 1 Prozentpunkt gegenüber 2026 reduziert das EBITDA bei unveränderten Kosten um ${money(baseValues[0] / 100)}. Für ${money(prior[6])} EBITDA werden ${money(active[5] + prior[6])} Umsatz benötigt.`,
+        `A revenue decline of 1 percentage point versus 2026 reduces EBITDA by ${money(baseValues[0] / 100)} with unchanged costs. ${money(active[5] + prior[6])} in revenue is needed for ${money(prior[6])} EBITDA.`,
+      ),
     },
     {
-      title: importFileName ? 'Datenqualität & Planungsprämissen' : 'Planungsprämissen ohne reale Verträge',
+      title: importFileName ? tr('Datenqualität & Planungsprämissen') : tr('Planungsprämissen ohne reale Verträge'),
       detail: importFileName
-        ? `Die Ausgangswerte stammen aus „${importFileName}“. Die Veränderungsraten sind Modellannahmen ohne hinterlegte Lieferverträge oder Eintrittswahrscheinlichkeiten.`
-        : 'Die Werte basieren auf Demonstrationsannahmen ohne hinterlegte Lieferverträge, Auftragsbestände oder Eintrittswahrscheinlichkeiten.',
+        ? tr(
+            `Die Ausgangswerte stammen aus „${importFileName}“. Die Veränderungsraten sind Modellannahmen ohne hinterlegte Lieferverträge oder Eintrittswahrscheinlichkeiten.`,
+            `The base values come from “${importFileName}”. The change rates are model assumptions without underlying supply contracts or probabilities of occurrence.`,
+          )
+        : tr('Die Werte basieren auf Demonstrationsannahmen ohne hinterlegte Lieferverträge, Auftragsbestände oder Eintrittswahrscheinlichkeiten.'),
     },
   ];
 
   const recommendations = [
     {
-      title: 'Preisanpassungen und Materialeffizienz absichern',
-      detail: `Material beträgt im Basisjahr ${money(baseValues[1])}. Langfristige Lieferkonditionen und Ausschussreduktion besitzen hier einen hohen Ergebnishebel.`,
+      title: tr('Preisanpassungen und Materialeffizienz absichern'),
+      detail: tr(
+        `Material beträgt im Basisjahr ${money(baseValues[1])}. Langfristige Lieferkonditionen und Ausschussreduktion besitzen hier einen hohen Ergebnishebel.`,
+        `Materials amount to ${money(baseValues[1])} in the base year. Long-term supply terms and scrap reduction offer strong leverage on the result here.`,
+      ),
     },
     {
-      title: 'Energiekosten aktiv beobachten',
-      detail: `Bei einem Anstieg auf ${money(energyStress)} Energiekosten (+25 % ggü. Basis) sinkt das EBITDA bei sonst unverändertem Plan um ${money(Math.max(0, energyStress - active[3]))}.`,
+      title: tr('Energiekosten aktiv beobachten'),
+      detail: tr(
+        `Bei einem Anstieg auf ${money(energyStress)} Energiekosten (+25 % ggü. Basis) sinkt das EBITDA bei sonst unverändertem Plan um ${money(Math.max(0, energyStress - active[3]))}.`,
+        `If energy costs rise to ${money(energyStress)} (+25% vs. base), EBITDA falls by ${money(Math.max(0, energyStress - active[3]))} with the plan otherwise unchanged.`,
+      ),
     },
     {
-      title: 'Szenariobasiertes Controlling etablieren',
-      detail: `Abweichungen gegenüber dem Basisplan monatlich gegen den Zielumsatz von ${money(active[5] + prior[6])} abgleichen.`,
+      title: tr('Szenariobasiertes Controlling etablieren'),
+      detail: tr(
+        `Abweichungen gegenüber dem Basisplan monatlich gegen den Zielumsatz von ${money(active[5] + prior[6])} abgleichen.`,
+        `Check deviations from the base plan monthly against the target revenue of ${money(active[5] + prior[6])}.`,
+      ),
     },
   ];
 
@@ -122,7 +147,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'Szenarien_2027.csv';
+    a.download = tr('Szenarien_2027.csv');
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -135,11 +160,11 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
-            Finanzberichte
+            {tr("Finanzberichte")}
           </h1>
           <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
-            {companyName} · Aktives Szenario: {scenarioLabel} ·{' '}
-            {importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demonstrationsdaten 2026 / 2027'}
+            {companyName} {tr("· Aktives Szenario:")} {scenarioLabel} ·{' '}
+            {importFileName ? `${tr('Importiert:')} ${importFileName}` : baseValues.every(v => v === 0) ? tr('Keine Daten') : tr('Demonstrationsdaten 2026 / 2027')}
           </p>
         </div>
 
@@ -150,7 +175,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] text-[13px] font-medium text-[var(--fs-ink)] hover:border-[var(--fs-accent)] cursor-pointer whitespace-nowrap"
           >
             <Printer className="w-4 h-4" />
-            <span>Drucken / PDF</span>
+            <span>{tr("Drucken / PDF")}</span>
           </button>
           <button
             type="button"
@@ -158,7 +183,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 cursor-pointer whitespace-nowrap"
           >
             <Download className="w-4 h-4" />
-            <span>CSV exportieren</span>
+            <span>{tr("CSV exportieren")}</span>
           </button>
         </div>
       </div>
@@ -168,55 +193,56 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[17px] font-semibold">Executive Summary</h2>
           <span className="text-[12px] text-[var(--fs-ink-3)]">
-            Planung 2027 · {scenarioLabel}
+            {tr("Planung 2027 ·")} {scenarioLabel}
           </span>
         </div>
         <p className="text-[14px] leading-relaxed text-[var(--fs-ink-2)] max-w-4xl">
-          Im Szenario <strong className="text-[var(--fs-ink)]">{scenarioLabel}</strong> erzielt {companyName}{' '}
-          einen Planumsatz von{' '}
+          {tr('Im Szenario', 'In the')} <strong className="text-[var(--fs-ink)]">{scenarioLabel}</strong>{' '}
+          {tr('erzielt', 'scenario,')} {companyName}{' '}
+          {tr('einen Planumsatz von', 'achieves planned revenue of')}{' '}
           <strong className="font-mono-num text-[var(--fs-ink)]">
             <AnimatedNumber value={active[0]} format={money} duration={650} />
           </strong>{' '}
-          bei operativen Aufwendungen von{' '}
+          {tr('bei operativen Aufwendungen von', 'with operating expenses of')}{' '}
           <strong className="font-mono-num text-[var(--fs-ink)]">
             <AnimatedNumber value={active[5]} format={money} duration={650} />
-          </strong>.
-          Das resultierende EBITDA liegt bei{' '}
+          </strong>.{' '}
+          {tr('Das resultierende EBITDA liegt bei', 'The resulting EBITDA is')}{' '}
           <strong className="font-mono-num text-[var(--fs-ink)]">
             <AnimatedNumber value={active[6]} format={money} duration={650} />
           </strong>{' '}
           (
           <AnimatedNumber
             value={ebitdaDelta}
-            format={(n) => `${n >= 0 ? '+' : ''}${fmt(n, 0)} €`}
+            format={(n) => (n === 0 ? `+${money(0)}` : signedMoney(n))}
             duration={620}
           />{' '}
-          gegenüber 2026), entsprechend einer EBITDA-Marge von{' '}
+          {tr('gegenüber 2026), entsprechend einer EBITDA-Marge von', 'versus 2026), corresponding to an EBITDA margin of')}{' '}
           <strong className="font-mono-num text-[var(--fs-ink)]">
             <AnimatedNumber value={active[7]} format={pct} duration={650} />
           </strong>{' '}
           (
           <AnimatedNumber
             value={marginDelta}
-            format={(n) => `${n >= 0 ? '+' : ''}${fmt(n, 2)} Prozentpunkte`}
+            format={(n) => `${n >= 0 ? '+' : ''}${fmt(n, 2)} ${tr('Prozentpunkte')}`}
             duration={620}
           />{' '}
-          gegenüber dem Basisjahr).
+          {tr('gegenüber dem Basisjahr).', 'versus the base year).')}
         </p>
       </section>
 
       {/* Scenario KPI Table */}
       <section className="print-surface bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5">
         <div className="mb-3">
-          <h2 className="text-[16px] font-semibold">Alle Szenarien und Beträge im Überblick</h2>
-          <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">Beträge in €, Marge in %</p>
+          <h2 className="text-[16px] font-semibold">{tr("Alle Szenarien und Beträge im Überblick")}</h2>
+          <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">{tr("Beträge in €, Marge in %")}</p>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-[13px] border-collapse whitespace-nowrap">
             <thead>
               <tr className="bg-[var(--fs-surface-2)] border-b border-[var(--fs-line)]">
-                <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">Position</th>
+                <th className="px-3.5 py-2.5 text-left font-semibold text-[var(--fs-ink-3)]">{tr("Position")}</th>
                 {allCols.map((c) => (
                   <th key={c.label} className="px-3.5 py-2.5 text-right font-semibold text-[var(--fs-ink-3)]">
                     {c.label}
@@ -253,15 +279,15 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
       {/* Visual comparisons + EBITDA contributions */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <article className="print-surface lg:col-span-5 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5">
-          <h2 className="text-[15.5px] font-semibold mb-1">Beitrag zum EBITDA</h2>
+          <h2 className="text-[15.5px] font-semibold mb-1">{tr("Beitrag zum EBITDA")}</h2>
           <p className="text-[12px] text-[var(--fs-ink-3)] mb-3">
-            {scenarioLabel} gegenüber 2026
+            {scenarioLabel} {tr("gegenüber 2026")}
           </p>
           <table className="w-full text-[13px] border-collapse">
             <thead>
               <tr className="bg-[var(--fs-surface-2)] border-b border-[var(--fs-line)]">
-                <th className="px-3 py-2 text-left font-semibold text-[var(--fs-ink-3)]">Position</th>
-                <th className="px-3 py-2 text-right font-semibold text-[var(--fs-ink-3)]">Beitrag</th>
+                <th className="px-3 py-2 text-left font-semibold text-[var(--fs-ink-3)]">{tr("Position")}</th>
+                <th className="px-3 py-2 text-right font-semibold text-[var(--fs-ink-3)]">{tr("Beitrag")}</th>
               </tr>
             </thead>
             <tbody>
@@ -283,7 +309,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
                 </tr>
               ))}
               <tr className="bg-[var(--fs-surface-2)]/50 font-semibold">
-                <td className="px-3 py-2 text-[var(--fs-ink)]">Gesamtveränderung</td>
+                <td className="px-3 py-2 text-[var(--fs-ink)]">{tr("Gesamtveränderung")}</td>
                 <td
                   className={[
                     'px-3 py-2 text-right font-mono-num',
@@ -298,14 +324,14 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
         </article>
 
         <article className="print-surface lg:col-span-4 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
-          <h2 className="text-[15.5px] font-semibold mb-1">EBITDA-Vergleich</h2>
-          <p className="text-[12px] text-[var(--fs-ink-3)] mb-2">in € je Szenario</p>
+          <h2 className="text-[15.5px] font-semibold mb-1">{tr("EBITDA-Vergleich")}</h2>
+          <p className="text-[12px] text-[var(--fs-ink-3)] mb-2">{tr("in € je Szenario")}</p>
           <div className="h-[210px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={ebitdaChartData} margin={{ top: 8, right: 8, left: 0, bottom: 2 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--fs-chart-grid)" vertical={false} />
                 <XAxis dataKey="name" tick={{ fill: 'var(--fs-ink-3)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: 'var(--fs-ink-3)', fontSize: 11 }} axisLine={false} tickLine={false} width={54} tickFormatter={(v) => `${fmt(Number(v) / 1000, 0)} T`} />
+                <YAxis tick={{ fill: 'var(--fs-ink-3)', fontSize: 11 }} axisLine={false} tickLine={false} width={54} tickFormatter={(v) => (getLang() === 'en' ? kEur(Number(v) / 1000) : `${fmt(Number(v) / 1000, 0)} T`)} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: 'var(--fs-surface)',
@@ -349,8 +375,8 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
 
         <article className="print-surface lg:col-span-3 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0 flex flex-col items-center">
           <div className="w-full mb-2">
-            <h2 className="text-[15.5px] font-semibold">Kostenstruktur</h2>
-            <p className="text-[12px] text-[var(--fs-ink-3)]">Planverteilung 2027</p>
+            <h2 className="text-[15.5px] font-semibold">{tr("Kostenstruktur")}</h2>
+            <p className="text-[12px] text-[var(--fs-ink-3)]">{tr("Planverteilung 2027")}</p>
           </div>
           <div className="h-[160px] w-[160px] [&_svg]:overflow-visible">
             <ResponsiveContainer width="100%" height="100%">
@@ -401,7 +427,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
                           <span>{row.name}</span>
                         </div>
                         <div className="font-mono-num text-[var(--fs-ink-2)] mt-0.5">
-                          {money(row.value)} · {fmt(share, 1)} %
+                          {money(row.value)} · {pct(share, 1)}
                         </div>
                       </div>
                     );
@@ -451,7 +477,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
                     ) : (
                       <AnimatedNumber
                         value={(c.value / active[5]) * 100}
-                        format={(n) => `${fmt(n, 1)} %`}
+                        format={(n) => `${fmt(n, 1)}${pctUnit()}`}
                         duration={600}
                       />
                     )}
@@ -466,7 +492,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
       {/* Risks & Recommendations */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <article className="print-surface bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-3">
-          <h2 className="text-[16px] font-semibold">Finanzielle Risiken</h2>
+          <h2 className="text-[16px] font-semibold">{tr("Finanzielle Risiken")}</h2>
           <div className="space-y-3">
             {risks.map((item) => (
               <div key={item.title} className="pb-3 last:pb-0 border-b last:border-b-0 border-[var(--fs-line)]">
@@ -478,7 +504,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
         </article>
 
         <article className="print-surface bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 space-y-3">
-          <h2 className="text-[16px] font-semibold">Handlungsempfehlungen</h2>
+          <h2 className="text-[16px] font-semibold">{tr("Handlungsempfehlungen")}</h2>
           <div className="space-y-3">
             {recommendations.map((item) => (
               <div key={item.title} className="pb-3 last:pb-0 border-b last:border-b-0 border-[var(--fs-line)]">
@@ -498,7 +524,7 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
           className="group w-full flex items-center justify-between px-5 py-4 text-left hover:bg-[var(--fs-surface-2)]/50 transition-colors cursor-pointer"
         >
           <span className="font-display font-semibold text-[15px] text-[var(--fs-ink)]">
-            Berechnungsmethodik &amp; Ausgangswerte 2026
+            {tr("Berechnungsmethodik & Ausgangswerte 2026")}
           </span>
           <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[var(--fs-surface-2)] text-[var(--fs-ink-2)] group-hover:text-[var(--fs-accent)] transition-colors">
             <ChevronDown
@@ -513,34 +539,34 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
         {showMethod && (
           <div className="px-5 pb-5 pt-2 border-t border-[var(--fs-line)] grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
             <div className="space-y-2">
-              <div className="font-semibold text-[var(--fs-ink)]">Formeln</div>
+              <div className="font-semibold text-[var(--fs-ink)]">{tr("Formeln")}</div>
               <ul className="space-y-1.5 text-[var(--fs-ink-2)]">
                 <li>
-                  <span className="font-medium text-[var(--fs-ink)]">Planwert:</span>{' '}
-                  <span className="font-mono-num">Ausgangswert × (1 + Änderung / 100)</span>
+                  <span className="font-medium text-[var(--fs-ink)]">{tr("Planwert:")}</span>{' '}
+                  <span className="font-mono-num">{tr("Ausgangswert × (1 + Änderung / 100)")}</span>
                 </li>
                 <li>
-                  <span className="font-medium text-[var(--fs-ink)]">Aufwendungen:</span>{' '}
-                  <span className="font-mono-num">Material + Personal + Energie + Sonstiges</span>
+                  <span className="font-medium text-[var(--fs-ink)]">{tr("Aufwendungen:")}</span>{' '}
+                  <span className="font-mono-num">{tr("Material + Personal + Energie + Sonstiges")}</span>
                 </li>
                 <li>
                   <span className="font-medium text-[var(--fs-ink)]">EBITDA:</span>{' '}
-                  <span className="font-mono-num">Umsatz − Aufwendungen</span>
+                  <span className="font-mono-num">{tr("Umsatz − Aufwendungen")}</span>
                 </li>
                 <li>
-                  <span className="font-medium text-[var(--fs-ink)]">EBITDA-Marge:</span>{' '}
-                  <span className="font-mono-num">EBITDA / Umsatz × 100</span>
+                  <span className="font-medium text-[var(--fs-ink)]">{tr("EBITDA-Marge:")}</span>{' '}
+                  <span className="font-mono-num">{tr("EBITDA / Umsatz × 100")}</span>
                 </li>
                 <li>
-                  <span className="font-medium text-[var(--fs-ink)]">Zielumsatz (1 Mio. € EBITDA):</span>{' '}
-                  <span className="font-mono-num">Plankosten + 1.000.000 €</span>
+                  <span className="font-medium text-[var(--fs-ink)]">{tr("Zielumsatz (1 Mio. € EBITDA):")}</span>{' '}
+                  <span className="font-mono-num">{tr("Plankosten + 1.000.000 €")}</span>
                 </li>
               </ul>
             </div>
 
             <div className="space-y-2">
               <div className="font-semibold text-[var(--fs-ink)]">
-                Ausgangswerte 2026 ({importFileName ? `Importiert: ${importFileName}` : baseValues.every(v => v === 0) ? 'Keine Daten' : 'Demo'})
+                {tr("Ausgangswerte 2026 (")}{importFileName ? `${tr('Importiert:')} ${importFileName}` : baseValues.every(v => v === 0) ? tr('Keine Daten') : 'Demo'})
               </div>
               <div className="grid grid-cols-2 gap-1.5 font-mono-num text-[12.5px]">
                 {LINE_NAMES.map((n, i) => (

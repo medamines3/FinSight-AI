@@ -1,6 +1,7 @@
+import { tr } from '@/lib/i18n';
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
-import { LINE_NAMES, signedPct, type RatesTuple } from '../lib/finance';
+import { LINE_NAMES, pctUnit, signedPct, type RatesTuple } from '@/lib/finance';
 
 interface AssumptionSlidersProps {
   rates: RatesTuple;
@@ -16,8 +17,8 @@ export function AssumptionSliders({
   onChange,
   onReset,
 
-  title = 'Annahmen für 2027',
-  subtitle = 'Veränderung gegenüber 2026 in %',
+  title = tr('Annahmen für 2027'),
+  subtitle = tr('Veränderung gegenüber 2026 in %'),
 }: AssumptionSlidersProps) {
   const canReset = rates.some(v => v !== 0);
   return (
@@ -29,7 +30,7 @@ export function AssumptionSliders({
         </div>
         <button
           type="button"
-          title="Alle Annahmen auf 0 % setzen" onClick={onReset}
+          title={tr("Alle Annahmen auf 0 % setzen")} onClick={onReset}
           disabled={!canReset}
           className={[
             'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer',
@@ -39,7 +40,7 @@ export function AssumptionSliders({
           ].join(' ')}
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>Zurücksetzen</span>
+          <span>{tr("Zurücksetzen")}</span>
         </button>
       </div>
 
@@ -80,7 +81,7 @@ export function AssumptionSliders({
                 max={40}
                 step={0.5}
                 value={val}
-                aria-label={`${name} Veränderung in Prozent`}
+                aria-label={tr(`${name} Veränderung in Prozent`, `${name} change in percent`)}
                 onChange={(e) => onChange(i, Number(e.target.value))}
                 style={
                   {
@@ -96,9 +97,9 @@ export function AssumptionSliders({
       </div>
 
       <div className="flex items-center justify-between text-[11px] font-mono-num text-[var(--fs-ink-3)] mt-3 pt-3 border-t border-[var(--fs-line)]">
-        <span>−30 %</span>
-        <span>0 %</span>
-        <span>+40 %</span>
+        <span>−30{pctUnit()}</span>
+        <span>0{pctUnit()}</span>
+        <span>+40{pctUnit()}</span>
       </div>
     </article>
   );

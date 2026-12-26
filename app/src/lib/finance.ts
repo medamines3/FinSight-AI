@@ -1,13 +1,15 @@
 /**
- * FinSight AI 2.0 – Zentrale Finanzberechnungen
+ * FinSight AI 3.0 – Zentrale Finanzberechnungen
  * Exakte Bewahrung aller Berechnungsformeln aus dem Original-Quellcode.
  */
 
-export const SCENARIO_TITLES = ['Optimistisch', 'Basis', 'Pessimistisch'] as const;
+import { getLang, locale, localizedList, tr } from './i18n.ts';
+/** Labels read in the active language; German is the source text. */
+export const SCENARIO_TITLES = localizedList(['Optimistisch', 'Basis', 'Pessimistisch'] as const);
 export type ScenarioIndex = 0 | 1 | 2;
 
-export const LINE_NAMES = ['Umsatz', 'Material', 'Personal', 'Energie', 'Sonstiges'] as const;
-export const COST_NAMES = ['Material', 'Personal', 'Energie', 'Sonstiges'] as const;
+export const LINE_NAMES = localizedList(['Umsatz', 'Material', 'Personal', 'Energie', 'Sonstiges'] as const);
+export const COST_NAMES = localizedList(['Material', 'Personal', 'Energie', 'Sonstiges'] as const);
 
 /** Ausgangswerte Basisjahr 2026 in EUR (Demonstrationsdaten) */
 export const BASE_2026 = [5000000, 1800000, 1200000, 400000, 600000] as const;
@@ -70,23 +72,62 @@ export function calcYearProjection(
   return [a[0], a[1], a[2], a[3], a[4], c, e, margin];
 }
 
-/** Formatierungshelfer (de-DE) */
+/** Formatierungshelfer: de-DE im Deutschen, en-GB im Englischen */
+const en = () => getLang() === 'en';
+
 export function fmt(n: number, decimals = 0): string {
-  return n.toLocaleString('de-DE', {
+  return n.toLocaleString(locale(), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
 }
 
+/** Währungsbetrag: „1.234 €" bzw. "€1,234" (Vorzeichen vor dem Symbol). */
+function eur(n: number, decimals: number, suffix = '', forceSign = false): string {
+  if (!en()) return `${forceSign && n > 0 ? '+' : ''}${fmt(n, decimals)}${suffix ? ` ${suffix}` : ''} €`;
+  const sign = n < 0 ? '-' : forceSign && n > 0 ? '+' : '';
+  return `${sign}€${fmt(Math.abs(n), decimals)}${suffix}`;
+}
+
 export function money(n: number): string {
-  return `${fmt(n, 0)} €`;
+  return eur(n, 0);
 }
 
 export function moneyShort(n: number): string {
   const abs = Math.abs(n);
-  if (abs >= 1_000_000) return `${fmt(n / 1_000_000, 2)} Mio. €`;
-  if (abs >= 1_000) return `${fmt(n / 1_000, 0)} Tsd. €`;
-  return `${fmt(n, 0)} €`;
+  if (abs >= 1_000_000) return eur(n / 1_000_000, 2, en() ? 'M' : 'Mio.');
+  if (abs >= 1_000) return eur(n / 1_000, 0, en() ? 'K' : 'Tsd.');
+  return eur(n, 0);
+}
+
+/** Betrag in Mio. €, z. B. „4,06 Mio. €" bzw. "€4.06M". */
+export function mioEur(nMillions: number, decimals = 2): string {
+  return eur(nMillions, decimals, en() ? 'M' : 'Mio.');
+}
+
+/** Achsenbeschriftung in Tausend Euro: „1.050 T€" bzw. "€1,050K". */
+export function kEur(nThousands: number): string {
+  return en() ? eur(nThousands, 0, 'K') : `${fmt(nThousands, 0)} T€`;
+}
+
+/** Achsenbeschriftung in Mio. Euro: „4,5 M€" bzw. "€4.5M". */
+export function mEurAxis(nMillions: number, decimals = 1): string {
+  return en() ? eur(nMillions, decimals, 'M') : `${fmt(nMillions, decimals)} M€`;
+}
+
+/** Achsenbeschriftung in Mio. ohne Währung: „4,5 Mio." bzw. "4.5M". */
+export function mioAxis(nMillions: number, decimals = 1): string {
+  return en() ? `${fmt(nMillions, decimals)}M` : `${fmt(nMillions, decimals)} Mio.`;
+}
+
+/** Einheit nach einer Zahl: „ %" bzw. "%". */
+export function pctUnit(): string {
+  return en() ? '%' : ' %';
+}
+
+/** Einheit Prozentpunkte: „ Pp." bzw. " pp". */
+export function ppUnit(): string {
+  return en() ? ' pp' : ' Pp.';
 }
 
 export function signed(n: number, decimals = 0): string {
@@ -94,15 +135,15 @@ export function signed(n: number, decimals = 0): string {
 }
 
 export function signedMoney(n: number): string {
-  return `${n > 0 ? '+' : ''}${fmt(n, 0)} €`;
+  return eur(n, 0, '', true);
 }
 
 export function pct(n: number, decimals = 2): string {
-  return `${fmt(n, decimals)} %`;
+  return `${fmt(n, decimals)}${pctUnit()}`;
 }
 
 export function signedPct(n: number, decimals = 1): string {
-  return `${n > 0 ? '+' : ''}${fmt(n, decimals)} %`;
+  return `${n > 0 ? '+' : ''}${fmt(n, decimals)}${pctUnit()}`;
 }
 
 /** EBITDA-Beiträge ggü. 2026: Umsatz positiv, Kosten invertiert */
@@ -167,31 +208,41 @@ export function computeWaterfallSteps(result: CalcResult, baseValues: readonly n
 export function buildCalculatedBrief(result: CalcResult, prior: CalcResult = PRIOR_2026) {
   const change = result[6] - prior[6];
   const marginDiff = result[7] - prior[7];
-  const direction = change > 0 ? 'steigt' : change < 0 ? 'sinkt' : 'bleibt';
-  const effect = change ? `um ${money(Math.abs(change))}` : 'unverändert';
+  const direction =
+    change > 0 ? tr('steigt', 'rises') : change < 0 ? tr('sinkt', 'falls') : tr('bleibt', 'stays');
+  const amount = money(Math.abs(change));
+  const effect = change ? tr(`um ${amount}`, `by ${amount}`) : tr('unverändert');
 
   if (change && Math.abs(marginDiff) >= 0.005 && Math.sign(change) === Math.sign(marginDiff)) {
     return {
-      before: `Das EBITDA ${direction} um `,
-      highlight: change ? money(Math.abs(change)) : '',
-      after: ` und die Marge erreicht ${pct(result[7])}.`,
-      fullText: `Das EBITDA ${direction} ${effect} und die Marge auf ${pct(result[7])}.`,
+      before: tr(`Das EBITDA ${direction} um `, `EBITDA ${direction} by `),
+      highlight: change ? amount : '',
+      after: tr(` und die Marge erreicht ${pct(result[7])}.`, ` and the margin reaches ${pct(result[7])}.`),
+      fullText: tr(
+        `Das EBITDA ${direction} ${effect} und die Marge auf ${pct(result[7])}.`,
+        `EBITDA ${direction} ${effect} and the margin reaches ${pct(result[7])}.`,
+      ),
       direction: change > 0 ? 'up' : 'down',
     };
   }
 
   const marginNote =
     Math.abs(marginDiff) < 0.005
-      ? 'bleibt stabil'
+      ? tr('bleibt stabil')
       : marginDiff > 0
-      ? 'steigt'
-      : 'sinkt';
+      ? tr('steigt', 'rises')
+      : tr('sinkt', 'falls');
 
   return {
-    before: change ? `Das EBITDA ${direction} um ` : `Das EBITDA bleibt `,
-    highlight: change ? money(Math.abs(change)) : 'unverändert',
-    after: `, die Marge ${marginNote}.`,
-    fullText: `Das EBITDA ${direction} ${effect}, die Marge ${marginNote}.`,
+    before: change
+      ? tr(`Das EBITDA ${direction} um `, `EBITDA ${direction} by `)
+      : tr(`Das EBITDA bleibt `, `EBITDA stays `),
+    highlight: change ? amount : tr('unverändert'),
+    after: tr(`, die Marge ${marginNote}.`, `, the margin ${marginNote}.`),
+    fullText: tr(
+      `Das EBITDA ${direction} ${effect}, die Marge ${marginNote}.`,
+      `EBITDA ${direction} ${effect}, the margin ${marginNote}.`,
+    ),
     direction: change > 0 ? 'up' : change < 0 ? 'down' : 'flat',
   };
 }
@@ -208,8 +259,8 @@ export function buildScenarioCsv(
     ...DEFAULT_RATES.map((r) => calc(r, baseValues)),
     ...(custom ? [activeResult] : []),
   ];
-  const header = ['Position', '2026', ...SCENARIO_TITLES, ...(custom ? ['Angepasst'] : [])];
-  const labels = [...LINE_NAMES, 'Aufwendungen', 'EBITDA', 'Marge'];
+  const header = [tr('Position'), '2026', ...SCENARIO_TITLES, ...(custom ? [tr('Angepasst')] : [])];
+  const labels = [...LINE_NAMES, tr('Aufwendungen'), 'EBITDA', tr('Marge')];
   const rows = labels.map((label, i) => [
     label,
     ...data.map((d) => (i === 7 ? `${fmt(d[7], 2)}%` : String(d[i]))),
