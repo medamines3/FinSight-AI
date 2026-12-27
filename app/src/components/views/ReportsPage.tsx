@@ -158,32 +158,32 @@ export function ReportsPage({ companyName, selectedScenario, rates, baseValues, 
   return (
     <div id="report-print-root" className="space-y-6 fs-view-enter">
       {/* Header & actions */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
-            {tr("Finanzberichte")}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold leading-tight tracking-tight">
+            {tr("Finanzreporting")}
           </h1>
-          <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
+          <p className="text-[13.5px] leading-snug text-[var(--fs-ink-3)] mt-1">
             {companyName} {tr("· Aktives Szenario:")} {scenarioLabel} ·{' '}
             {importFileName ? `${tr('Importiert:')} ${importFileName}` : baseValues.every(v => v === 0) ? tr('Keine Daten') : tr('Demonstrationsdaten 2026 / 2027')}
           </p>
         </div>
 
-        <div className="no-print flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="no-print grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 w-full lg:w-[360px] shrink-0">
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] text-[13px] font-medium text-[var(--fs-ink)] hover:border-[var(--fs-accent)] cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] text-[13px] font-medium text-[var(--fs-ink)] hover:border-[var(--fs-accent)] transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Printer className="w-4 h-4" />
+            <Printer className="w-4 h-4 shrink-0" />
             <span>{tr("Drucken / PDF")}</span>
           </button>
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-xl bg-[var(--fs-accent)] text-[var(--fs-surface)] text-[13px] font-medium hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4 shrink-0" />
             <span>{tr("CSV exportieren")}</span>
           </button>
         </div>

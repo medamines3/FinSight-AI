@@ -1,4 +1,4 @@
-"""FinSight AI 2.0 – Lokaler Python-Server (Python 3.9+, keine externen Pakete).
+"""FinSight AI 3.2 – Lokaler Python-Server (Python 3.9+, keine externen Pakete).
 
 Bewahrt das vollständige Sicherheitsmodell des Originals:
 - Bindet ausschließlich an 127.0.0.1 (zufälliger freier Port)
@@ -227,8 +227,8 @@ class Handler(BaseHTTPRequestHandler):
         if not index_path.is_file():
             fallback = (
                 "<!doctype html><html lang='de'><meta charset='utf-8'>"
-                "<title>FinSight AI 2.0</title><body style='font-family:sans-serif;padding:40px'>"
-                "<h1>FinSight AI 2.0</h1>"
+                "<title>FinSight AI 3.2</title><body style='font-family:sans-serif;padding:40px'>"
+                "<h1>FinSight AI 3.2</h1>"
                 "<p>Bitte erstellen Sie zuerst das Frontend mit <code>npm run build</code>.</p>"
                 "</body></html>"
             ).encode("utf-8")
@@ -343,7 +343,7 @@ def start():
 if __name__ == "__main__":
     with start() as server:
         url = "http://" + server.address + "/"
-        print("FinSight AI 2.0: " + url + "   |   Stop: Strg+C", flush=True)
+        print("FinSight AI 3.2: " + url + "   |   Stop: Strg+C", flush=True)
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()
         try:
             server.serve_forever()

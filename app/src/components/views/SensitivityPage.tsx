@@ -58,7 +58,6 @@ export function SensitivityPage({
   const [shiftPp, setShiftPp] = useState(10);    // +10 Pp. (original default)
   const [tornadoShock, setTornadoShock] = useState<1 | 5 | 10>(10);
   const tornadoFocus = useChartFocus<'negative' | 'positive'>();
-  const breakFocus = useChartFocus<'revenue' | 'cost' | 'ebitda'>();
 
   const custom = isCustomRates(rates, selectedScenario);
   const plan = calc(rates, baseValues);
@@ -97,12 +96,12 @@ export function SensitivityPage({
 
   return (
     <div className="space-y-6 fs-view-enter">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
-            {tr("Sensitivitätsanalyse")}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold leading-tight tracking-tight">
+            {tr("Risiko & Sensitivität")}
           </h1>
-          <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
+          <p className="text-[13.5px] leading-snug text-[var(--fs-ink-3)] mt-1">
             {tr("Einflussstärke einzelner Treiber, Umsatz-Kosten-Matrix und Break-even-Verlauf ·")}{' '}
             {SCENARIO_TITLES[selectedScenario]}
             {custom ? ' (angepasst)' : ''}
@@ -112,7 +111,7 @@ export function SensitivityPage({
           selected={selectedScenario}
           onSelect={onSelectScenario}
           fullWidth
-          className="md:w-[332px] shrink-0"
+          className="lg:w-[332px] shrink-0"
         />
       </div>
 
@@ -301,9 +300,9 @@ export function SensitivityPage({
               {tr("EBITDA-Spannweite bei symmetrischer Abweichung jeder Position um ±")}{tornadoShock} {tr("Prozentpunkte")}
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between lg:justify-end gap-2.5 sm:gap-3 w-full lg:w-auto lg:flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-[1.15fr_1fr] lg:flex lg:flex-row lg:items-center lg:justify-end gap-2.5 sm:gap-3 w-full lg:w-auto lg:flex-1">
             <div
-              className="flex flex-wrap items-center gap-2 sm:gap-2.5 text-[12px] text-[var(--fs-ink-2)] shrink-0"
+              className="grid grid-cols-2 items-stretch h-10 w-full lg:w-[310px] p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 text-[12px] text-[var(--fs-ink-2)] shrink-0"
               onMouseLeave={tornadoFocus.clearHover}
             >
               {(
@@ -327,30 +326,30 @@ export function SensitivityPage({
                     onFocus={() => tornadoFocus.setHovered(leg.key)}
                     onBlur={tornadoFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition-all duration-200',
+                      'inline-flex items-center justify-center gap-1.5 h-full px-2 rounded-lg whitespace-nowrap cursor-pointer transition-all duration-200',
                       isPinned
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
                         : isActive
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                        ? 'bg-[var(--fs-surface)]/90 text-[var(--fs-ink)] font-semibold shadow-sm'
                         : isDimmed
                         ? 'opacity-40 hover:opacity-75'
-                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
+                        : 'hover:bg-[var(--fs-surface)]/65 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
                       className={[
                         'w-2.5 h-2.5 rounded-[2px] transition-transform duration-200 shrink-0',
-                        isActive ? 'scale-125' : '',
+                        isActive ? 'scale-115' : '',
                       ].join(' ')}
                       style={{ backgroundColor: leg.colorVar }}
                     />
-                    <span>{leg.label}</span>
+                    <span className="truncate">{leg.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="grid grid-cols-3 items-stretch h-10 w-full sm:w-[270px] lg:w-[288px] p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 shrink-0">
+            <div className="grid grid-cols-3 items-stretch h-10 w-full lg:w-[288px] p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 shrink-0">
               {([1, 5, 10] as const).map((s) => (
                 <button
                   key={s}
@@ -522,57 +521,32 @@ export function SensitivityPage({
         </article>
 
         <article className="xl:col-span-6 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-            <div>
+          <div className="flex flex-col gap-3 mb-4">
+            <div className="min-w-0">
               <h2 className="text-[16px] font-semibold">{tr("Break-even & Zielumsatz")}</h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
                 {tr("Modellhafte Darstellung bei konstanten Plankosten (")}{money(plan[5])})
               </p>
             </div>
-            <div
-              className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
-              onMouseLeave={breakFocus.clearHover}
-            >
+            <div className="grid grid-cols-2 sm:grid-cols-3 items-stretch sm:h-10 w-full p-1.5 sm:p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-1 sm:gap-0.5 text-[12.5px] sm:text-[12px] text-[var(--fs-ink)]">
               {(
                 [
                   { key: 'revenue', label: tr('Umsatzlinie'), colorVar: 'var(--fs-chart-total)' },
                   { key: 'cost', label: tr('Plankosten'), colorVar: 'var(--fs-chart-down)' },
                   { key: 'ebitda', label: 'EBITDA', colorVar: 'var(--fs-chart-up)' },
                 ] as const
-              ).map((leg) => {
-                const isActive = breakFocus.isActive(leg.key);
-                const isPinned = breakFocus.isPinned(leg.key);
-                const isDimmed = breakFocus.isDimmed(leg.key);
-                return (
-                  <button
-                    key={leg.key}
-                    type="button"
-                    aria-pressed={isPinned}
-                    title={isPinned ? tr('Auswahl lösen', 'Clear selection') : tr('Klicken zum Fixieren', 'Click to pin')}
-                    onClick={() => breakFocus.toggle(leg.key)}
-                    onMouseEnter={() => breakFocus.setHovered(leg.key)}
-                    onMouseLeave={breakFocus.clearHover}
-                    onFocus={() => breakFocus.setHovered(leg.key)}
-                    onBlur={breakFocus.clearHover}
-                    className={[
-                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
-                      isPinned
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
-                        : isActive
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
-                        : isDimmed
-                        ? 'opacity-40 hover:opacity-75'
-                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
-                    ].join(' ')}
-                  >
-                    <span
-                      className="w-2.5 h-[3px] rounded-full"
-                      style={{ backgroundColor: leg.colorVar }}
-                    />
-                    <span>{leg.label}</span>
-                  </button>
-                );
-              })}
+              ).map((leg) => (
+                <span
+                  key={leg.key}
+                  className="inline-flex items-center justify-center gap-2 min-h-8 sm:h-full px-2.5 rounded-lg font-medium whitespace-nowrap last:col-span-2 sm:last:col-span-1"
+                >
+                  <span
+                    className="w-3 h-[3px] rounded-full shrink-0"
+                    style={{ backgroundColor: leg.colorVar }}
+                  />
+                  <span>{leg.label}</span>
+                </span>
+              ))}
             </div>
           </div>
 
@@ -633,37 +607,25 @@ export function SensitivityPage({
                   dataKey="revenue"
                   name={tr("Umsatzlinie")}
                   stroke="var(--fs-chart-total)"
-                  strokeWidth={breakFocus.isActive('revenue') ? 3.5 : 2.2}
-                  strokeOpacity={breakFocus.isDimmed('revenue') ? 0.18 : 1}
+                  strokeWidth={2.2}
                   dot={false}
-                  activeDot={{ r: 5, cursor: 'pointer', onClick: () => breakFocus.toggle('revenue') }}
-                  onClick={() => breakFocus.toggle('revenue')}
-                  style={{ transition: 'stroke-opacity 220ms ease, stroke-width 220ms ease', cursor: 'pointer' }}
                 />
                 <Line
                   type="monotone"
                   dataKey="cost"
                   name={tr("Plankosten (konstant)")}
                   stroke="var(--fs-chart-down)"
-                  strokeWidth={breakFocus.isActive('cost') ? 3.2 : 2}
-                  strokeOpacity={breakFocus.isDimmed('cost') ? 0.18 : 1}
+                  strokeWidth={2}
                   strokeDasharray="5 4"
                   dot={false}
-                  activeDot={{ r: 5, cursor: 'pointer', onClick: () => breakFocus.toggle('cost') }}
-                  onClick={() => breakFocus.toggle('cost')}
-                  style={{ transition: 'stroke-opacity 220ms ease, stroke-width 220ms ease', cursor: 'pointer' }}
                 />
                 <Line
                   type="monotone"
                   dataKey="ebitda"
                   name={tr("Resultierendes EBITDA")}
                   stroke="var(--fs-chart-up)"
-                  strokeWidth={breakFocus.isActive('ebitda') ? 3.5 : 2}
-                  strokeOpacity={breakFocus.isDimmed('ebitda') ? 0.18 : 1}
+                  strokeWidth={2}
                   dot={false}
-                  activeDot={{ r: 5, cursor: 'pointer', onClick: () => breakFocus.toggle('ebitda') }}
-                  onClick={() => breakFocus.toggle('ebitda')}
-                  style={{ transition: 'stroke-opacity 220ms ease, stroke-width 220ms ease', cursor: 'pointer' }}
                 />
               </ComposedChart>
             </ResponsiveContainer>

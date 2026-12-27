@@ -114,12 +114,12 @@ export function ScenariosPage({
 
   return (
     <div className="space-y-6 fs-view-enter">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
-            {tr("Szenarioanalyse")}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold leading-tight tracking-tight">
+            {tr("Szenarioplanung")}
           </h1>
-          <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
+          <p className="text-[13.5px] leading-snug text-[var(--fs-ink-3)] mt-1">
             {tr("Direktvergleich zwischen Optimistisch, Basis und Pessimistisch ·")}{' '}
             {importFileName ? `${tr('Importiert:')} ${importFileName}` : baseValues.every(v => v === 0) ? tr('Keine Daten') : tr('Demonstrationsdaten 2027')}
           </p>
@@ -128,7 +128,7 @@ export function ScenariosPage({
           selected={selectedScenario}
           onSelect={onSelectScenario}
           fullWidth
-          className="md:w-[332px] shrink-0"
+          className="lg:w-[332px] shrink-0"
         />
       </div>
 
@@ -247,21 +247,25 @@ export function ScenariosPage({
 
         <div className="lg:col-span-8 grid grid-cols-1 gap-4">
           <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
-            <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-              <div>
+            <div className="flex flex-col gap-3 mb-4">
+              <div className="min-w-0">
                 <h2 className="text-[16px] font-semibold">{tr("EBITDA im Szenariovergleich")}</h2>
                 <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
                   {tr("Ergebnisvergleich in € gegenüber dem Basisjahr 2026")}
                 </p>
               </div>
               <div
-                className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
+                className={[
+                  'grid grid-cols-2 items-stretch p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-1 w-full',
+                  barData.length >= 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-4',
+                ].join(' ')}
                 onMouseLeave={scenarioFocus.clearHover}
               >
                 {barData.map((b, idx) => {
                   const isActive = scenarioFocus.isActive(b.name);
                   const isPinned = scenarioFocus.isPinned(b.name);
                   const isDimmed = scenarioFocus.isDimmed(b.name);
+                  const isLastOdd = barData.length % 2 === 1 && idx === barData.length - 1;
                   const swatchColor =
                     b.EBITDA < 0
                       ? 'var(--fs-chart-down)'
@@ -280,21 +284,25 @@ export function ScenariosPage({
                       onFocus={() => scenarioFocus.setHovered(b.name)}
                       onBlur={scenarioFocus.clearHover}
                       className={[
-                        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                        'inline-flex items-center justify-center gap-2 h-9 sm:h-10 px-2.5 sm:px-3 rounded-lg text-[12.5px] whitespace-nowrap cursor-pointer transition-all duration-200 min-w-0',
+                        isLastOdd ? 'col-span-2 sm:col-span-1' : '',
                         isPinned
-                          ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                          ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
                           : isActive
-                          ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                          ? 'bg-[var(--fs-surface)]/90 text-[var(--fs-ink)] font-semibold shadow-sm'
                           : isDimmed
-                          ? 'opacity-40 hover:opacity-75'
-                          : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
+                          ? 'opacity-40 hover:opacity-75 text-[var(--fs-ink-2)]'
+                          : 'text-[var(--fs-ink-2)] font-medium hover:bg-[var(--fs-surface)]/65 hover:text-[var(--fs-ink)]',
                       ].join(' ')}
                     >
                       <span
-                        className="w-2 h-2 rounded-[2px]"
+                        className={[
+                          'w-2.5 h-2.5 rounded-[3px] shrink-0 transition-transform duration-200',
+                          isActive ? 'scale-115' : '',
+                        ].join(' ')}
                         style={{ backgroundColor: swatchColor }}
                       />
-                      <span>{b.name}</span>
+                      <span className="truncate">{b.name}</span>
                     </button>
                   );
                 })}

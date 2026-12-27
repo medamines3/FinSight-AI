@@ -59,24 +59,32 @@ interface ResearchPageProps {
 
 const SUGGESTED_QUERIES = [
   {
-    label: 'Real Madrid CF',
-    prompt:
-      'Analysiere Real Madrid CF anhand der zwei neuesten veröffentlichten Konzernabschlüsse. Vergleiche Umsatz, EBITDA und Jahresüberschuss. Belege die Zahlen mit offiziellen Quellen.',
+    label: { de: 'Siemens AG · Industrie', en: 'Siemens AG · Industry' },
+    prompt: {
+      de: 'Analysiere die Siemens AG anhand der zwei neuesten Geschäftsberichte. Vergleiche Umsatz, Auftragseingang, operatives Ergebnis und Marge mit offiziellen Quellen.',
+      en: 'Analyse Siemens AG based on its two latest annual reports. Compare revenue, order intake, operating profit and margin using official sources.',
+    },
   },
   {
-    label: 'FC Bayern München',
-    prompt:
-      'Vergleiche die letzten zwei veröffentlichten Konzernabschlüsse des FC Bayern München. Zeige Umsatz, EBITDA, Jahresüberschuss und Eigenkapitalquote mit Rechenweg und PDF-Seiten.',
+    label: { de: 'Allianz SE · Finanzen', en: 'Allianz SE · Finance' },
+    prompt: {
+      de: 'Vergleiche die letzten zwei Konzernabschlüsse der Allianz SE. Zeige Geschäftsvolumen, operatives Ergebnis, Jahresüberschuss und Solvency-II-Quote mit Quellenangaben.',
+      en: 'Compare the last two consolidated financial statements of Allianz SE. Show total business volume, operating profit, net income and Solvency II ratio with official sources.',
+    },
   },
   {
-    label: 'BMW Group',
-    prompt:
-      'Vergleiche Umsatz und EBIT-Marge der BMW Group in den letzten zwei veröffentlichten Geschäftsjahren. Nenne die größten Einflussfaktoren.',
+    label: { de: 'BMW Group · Automobil', en: 'BMW Group · Automotive' },
+    prompt: {
+      de: 'Vergleiche Umsatz und EBIT-Marge der BMW Group in den letzten zwei veröffentlichten Geschäftsjahren. Nenne die größten Einflussfaktoren.',
+      en: 'Compare revenue and EBIT margin of the BMW Group over the last two published financial years. Name the biggest drivers.',
+    },
   },
   {
-    label: 'Branchenrisiken Automobilzulieferer',
-    prompt:
-      'Welche Risiken nennt der VDA aktuell für deutsche Automobilzulieferer? Erkläre zwei mögliche Folgen für die Planung.',
+    label: { de: 'Automobilzulieferer · Branche', en: 'Automotive suppliers · Sector' },
+    prompt: {
+      de: 'Welche Risiken nennt der VDA aktuell für deutsche Automobilzulieferer? Erkläre zwei mögliche Folgen für die Planung.',
+      en: 'Which risks does the VDA currently name for German automotive suppliers? Explain two possible consequences for planning.',
+    },
   },
 ] as const;
 
@@ -101,7 +109,7 @@ export function ResearchPage({
   const researchFocus = useChartFocus<'Aktuell' | 'Vorperiode'>();
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  const displayName = result?.name || 'Financial Research';
+  const displayName = result?.name || tr('Unternehmensanalyse');
   const key = displayName.trim().toLowerCase();
   const isRealMadrid = /^real madrid(?: c\.?\s?f\.?)?$/i.test(displayName);
   const autoLogo =
@@ -178,12 +186,12 @@ export function ResearchPage({
   return (
     <div className="space-y-6 fs-view-enter">
       {/* Search Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
-            Financial Research
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold leading-tight tracking-tight">
+            {tr("Unternehmensanalyse")}
           </h1>
-          <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
+          <p className="text-[13.5px] leading-snug text-[var(--fs-ink-3)] mt-1">
             {tr("Unternehmensrecherche mit Quellenbelegen · Es werden ausschließlich belegte Angaben angezeigt")}
           </p>
         </div>
@@ -191,7 +199,7 @@ export function ResearchPage({
         <button
           type="button"
           onClick={() => onOpenAssistantResearch(searchQuery.trim() || undefined)}
-          className="self-start lg:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+          className="self-start lg:self-auto inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[var(--fs-accent)] text-[var(--fs-surface)] text-[13px] font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
         >
           <AiLogo className="w-[18px] h-[18px]" />
           <span>{tr("Im KI-Assistent öffnen")}</span>
@@ -221,21 +229,37 @@ export function ResearchPage({
           </button>
         </form>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[12px] text-[var(--fs-ink-3)] mr-1">{tr("Schnellauswahl:")}</span>
-          {SUGGESTED_QUERIES.map((sq) => (
-            <button
-              key={sq.label}
-              type="button"
-              onClick={() => {
-                setSearchQuery(tr(sq.prompt));
-                onStartResearch(tr(sq.prompt));
-              }}
-              className="px-3 py-1.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface-2)] text-[12.5px] font-medium text-[var(--fs-ink-2)] hover:text-[var(--fs-ink)] hover:border-[var(--fs-line-strong)] transition-colors cursor-pointer"
-            >
-              {tr(sq.label)}
-            </button>
-          ))}
+        <div className="space-y-2">
+          <div className="text-[12px] font-medium text-[var(--fs-ink-3)]">
+            {tr("Schnellauswahl:")}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 w-full">
+            {SUGGESTED_QUERIES.map((sq) => {
+              const label = tr(sq.label.de, sq.label.en);
+              const prompt = tr(sq.prompt.de, sq.prompt.en);
+              const [entity, sector] = label.split(' · ');
+              return (
+                <button
+                  key={sq.label.de}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(prompt);
+                    onStartResearch(prompt);
+                  }}
+                  className="group flex items-center justify-between gap-2 h-10 w-full px-3.5 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface-2)] text-[12.5px] italic hover:border-[var(--fs-accent)]/60 hover:bg-[var(--fs-surface)] transition-all duration-200 cursor-pointer min-w-0"
+                >
+                  <span className="font-semibold text-[var(--fs-ink)] truncate">
+                    {entity}
+                  </span>
+                  {sector && (
+                    <span className="text-[11.5px] font-medium text-[var(--fs-ink-3)] group-hover:text-[var(--fs-accent)] transition-colors whitespace-nowrap shrink-0">
+                      {sector}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {loading && (
@@ -418,15 +442,15 @@ export function ResearchPage({
               </div>
 
               <article className="lg:col-span-5 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
-                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-                  <div>
+                <div className="flex flex-col gap-3 mb-4">
+                  <div className="min-w-0">
                     <h3 className="text-[15px] font-semibold">{tr("Periodenvergleich")}</h3>
                     <p className="text-[12px] text-[var(--fs-ink-3)] mt-0.5">
                       {tr("Grafische Darstellung der extrahierten Kennzahlen")}
                     </p>
                   </div>
                   <div
-                    className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
+                    className="grid grid-cols-2 items-stretch h-10 w-full p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 text-[12px] text-[var(--fs-ink-2)]"
                     onMouseLeave={researchFocus.clearHover}
                   >
                     {(
@@ -450,21 +474,24 @@ export function ResearchPage({
                           onFocus={() => researchFocus.setHovered(leg.key)}
                           onBlur={researchFocus.clearHover}
                           className={[
-                            'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                            'inline-flex items-center justify-center gap-1.5 h-full px-2 rounded-lg whitespace-nowrap cursor-pointer transition-all duration-200 min-w-0',
                             isPinned
-                              ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                              ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
                               : isActive
-                              ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                              ? 'bg-[var(--fs-surface)]/90 text-[var(--fs-ink)] font-semibold shadow-sm'
                               : isDimmed
                               ? 'opacity-40 hover:opacity-75'
-                              : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
+                              : 'font-medium hover:bg-[var(--fs-surface)]/65 hover:text-[var(--fs-ink)]',
                           ].join(' ')}
                         >
                           <span
-                            className="w-2.5 h-2.5 rounded-[2px]"
+                            className={[
+                              'w-2.5 h-2.5 rounded-[3px] shrink-0 transition-transform duration-200',
+                              isActive ? 'scale-115' : '',
+                            ].join(' ')}
                             style={{ backgroundColor: leg.colorVar }}
                           />
-                          <span>{tr(leg.key)}</span>
+                          <span className="truncate">{tr(leg.key)}</span>
                         </button>
                       );
                     })}

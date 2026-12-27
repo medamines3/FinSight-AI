@@ -3,8 +3,11 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowUpRight,
+  Clock,
   ExternalLink,
+  Globe,
   Minus,
+  Radio,
   RefreshCw,
 } from 'lucide-react';
 import { getLang, locale, tr } from '@/lib/i18n';
@@ -178,7 +181,6 @@ export function MarketNewsSection({ onAnalyzeImpact }: MarketNewsSectionProps) {
           writeClientCache(cacheKey, payload);
         }
       } catch (err) {
-        if (ctrl.signal.aborted) return;
         if (err instanceof DOMException && err.name === 'AbortError') return;
         setError(
           tr(
@@ -211,41 +213,64 @@ export function MarketNewsSection({ onAnalyzeImpact }: MarketNewsSectionProps) {
       aria-labelledby="live-news-heading"
       className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 sm:p-6 space-y-5"
     >
-      {/* Header + Updated Timestamp + Refresh */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] font-medium text-[var(--fs-ink-3)]">
-            <AiLogo variant="prism" className="h-4 w-4" />
-            <span>
+      {/* Header + Symmetrical Full-Width Live Ticker Bar */}
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 lg:grid-cols-[1.15fr_0.85fr_1.25fr_0.95fr] items-stretch gap-1 p-1 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface-2)] text-[12px] sm:text-[12.5px]">
+          <div className="flex items-center justify-center gap-1.5 min-h-9 lg:min-h-8 px-2 py-1 rounded-lg text-[var(--fs-ink)] font-semibold min-w-0 lg:border-r lg:border-[var(--fs-line)] lg:rounded-r-none">
+            <Radio
+              className={[
+                'h-3.5 w-3.5 shrink-0 text-[var(--fs-pos)]',
+                !error ? 'animate-pulse' : 'opacity-50',
+              ].join(' ')}
+              aria-hidden="true"
+            />
+            <span className="whitespace-nowrap">
               {data?.provider === 'rss'
-                ? tr('Live-RSS-Pressefeed', 'Live RSS press feed')
-                : tr('Live-Marktüberblick', 'Live market briefing')}
+                ? tr('Live-Marktfeed', 'Live Market Feed')
+                : tr('Live-Marktbriefing', 'Live Market Briefing')}
             </span>
-            <span aria-hidden="true">·</span>
-            <span>{activeRegionLabel}</span>
-            {data?.updatedAt && !loading && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-num">
-                  {tr('Stand', 'Updated')} {formatUpdatedAt(data.updatedAt)}
-                </span>
-              </>
-            )}
           </div>
-          <h2 id="live-news-heading" className="font-display text-[19px] font-semibold tracking-tight text-balance">
-            {tr('Aktuelle Wirtschaftsnachrichten & Risiken', 'Latest economic news & risks')}
-          </h2>
+
+          <div className="flex items-center justify-center gap-1.5 min-h-9 lg:min-h-8 px-2 py-1 rounded-lg text-[var(--fs-ink-2)] font-medium min-w-0 lg:border-r lg:border-[var(--fs-line)] lg:rounded-none">
+            <Globe className="h-3.5 w-3.5 shrink-0 text-[var(--fs-ink-3)]" aria-hidden="true" />
+            <span className="whitespace-nowrap">{activeRegionLabel}</span>
+          </div>
+
+          <div className="flex items-center justify-center gap-1.5 min-h-9 lg:min-h-8 px-2 py-1 rounded-lg font-mono-num text-[var(--fs-ink-2)] sm:text-[var(--fs-ink-3)] min-w-0">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--fs-ink-3)]" aria-hidden="true" />
+            <span className="whitespace-nowrap text-[11.5px] sm:text-[12px]">
+              {data?.updatedAt && !loading ? (
+                <>
+                  <span className="hidden min-[440px]:inline">{tr('Stand', 'Updated')} </span>
+                  {formatUpdatedAt(data.updatedAt)}
+                </>
+              ) : loading ? (
+                tr('Lade …', 'Loading …')
+              ) : (
+                <>
+                  <span className="hidden min-[440px]:inline">{tr('Stand', 'Updated')} </span>—
+                </>
+              )}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void fetchNews(region, category, true)}
+            disabled={loading}
+            aria-label={loading ? tr('Aktualisiere …', 'Refreshing …') : tr('Aktualisieren', 'Refresh')}
+            className="flex items-center justify-center gap-1.5 min-h-9 lg:min-h-8 px-2.5 py-1 rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] text-[12px] sm:text-[12.5px] font-medium text-[var(--fs-ink)] hover:border-[var(--fs-accent)] hover:text-[var(--fs-accent)] transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 disabled:cursor-wait shadow-2xs"
+          >
+            <RefreshCw className={['h-3.5 w-3.5 shrink-0', loading ? 'animate-spin text-[var(--fs-accent)]' : ''].join(' ')} />
+            <span>
+              {loading ? tr('Aktualisiere …', 'Refreshing …') : tr('Aktualisieren', 'Refresh')}
+            </span>
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void fetchNews(region, category, true)}
-          disabled={loading}
-          className="self-start lg:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--fs-line-strong)] bg-[var(--fs-surface-2)] text-[13px] font-medium text-[var(--fs-ink)] hover:border-[var(--fs-accent)] hover:text-[var(--fs-accent)] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-        >
-          <RefreshCw className={['h-3.5 w-3.5', loading ? 'animate-spin' : ''].join(' ')} />
-          <span>{loading ? tr('Aktualisiere …', 'Refreshing …') : tr('Aktualisieren', 'Refresh')}</span>
-        </button>
+        <h2 id="live-news-heading" className="font-display text-[19px] sm:text-[20px] font-semibold tracking-tight text-balance">
+          {tr('Aktuelle Wirtschaftsnachrichten & Risiken', 'Latest economic news & risks')}
+        </h2>
       </div>
 
       {/* Controls Toolbar: Symmetrical Region switch + Category filters */}
@@ -375,17 +400,22 @@ export function MarketNewsSection({ onAnalyzeImpact }: MarketNewsSectionProps) {
                   className="fs-stagger flex flex-col justify-between gap-3 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface)] p-4 hover:border-[var(--fs-line-strong)] transition-colors"
                 >
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-1.5 text-[12px] text-[var(--fs-ink-3)] min-w-0 truncate">
-                        <span className="font-medium text-[var(--fs-ink-2)] shrink-0">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12px] font-semibold text-[var(--fs-ink-2)] leading-snug">
                           {tr(catText.de, catText.en)}
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono-num shrink-0">{item.dateLabel}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="truncate">{item.sourceName}</span>
+                        <SentimentLabel sentiment={item.sentiment} />
                       </div>
-                      <SentimentLabel sentiment={item.sentiment} />
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] sm:text-[12px] text-[var(--fs-ink-3)] leading-snug">
+                        <span className="font-mono-num whitespace-nowrap">{item.dateLabel}</span>
+                        {item.sourceName && (
+                          <>
+                            <span aria-hidden="true" className="text-[var(--fs-line-strong)]">·</span>
+                            <span className="font-medium text-[var(--fs-ink-2)]/85">{item.sourceName}</span>
+                          </>
+                        )}
+                      </div>
                     </div>
 
                     <h3 className="font-display text-[15.5px] font-semibold leading-snug text-[var(--fs-ink)] text-balance">

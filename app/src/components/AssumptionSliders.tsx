@@ -44,7 +44,7 @@ export function AssumptionSliders({
         </button>
       </div>
 
-      <div className="space-y-4 flex-1">
+      <div className="space-y-2.5 md:space-y-4 flex-1">
         {LINE_NAMES.map((name, i) => {
           const val = rates[i];
           const lo = ((30 + Math.min(0, val)) / 70) * 100;
@@ -53,11 +53,11 @@ export function AssumptionSliders({
           const isNegativeEffect = i === 0 ? val < 0 : val > 0;
 
           return (
-            <div key={name} className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-[13.5px]">
+            <div key={name} className="space-y-0.5 md:space-y-1">
+              <div className="flex items-center justify-between gap-2 text-[14px] md:text-[13.5px]">
                 <label
                   htmlFor={`slider-${name}`}
-                  className="font-medium text-[var(--fs-ink)]"
+                  className="font-medium text-[var(--fs-ink)] cursor-pointer"
                 >
                   {name}
                 </label>

@@ -204,7 +204,7 @@ export function DashboardPage({
   return (
     <div className="space-y-6 fs-view-enter">
       {/* Header row: Company Identity + Fiscal Year + Scenario switch */}
-      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <div className="relative group shrink-0">
             <div className="w-12 h-12 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface)] grid place-items-center overflow-hidden">
@@ -614,8 +614,8 @@ export function DashboardPage({
         </div>
 
         <article className="lg:col-span-8 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 flex flex-col min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-            <div>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <div className="min-w-0">
               <h2 className="text-[16px] font-semibold text-[var(--fs-ink)]">
                 {tr("EBITDA-Brücke 2026 → 2027")}
               </h2>
@@ -624,7 +624,7 @@ export function DashboardPage({
               </p>
             </div>
             <div
-              className="flex flex-wrap items-center gap-2 sm:gap-3 text-[12px] text-[var(--fs-ink-2)]"
+              className="grid grid-cols-3 items-stretch h-10 w-full md:w-[320px] p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 text-[12px] text-[var(--fs-ink-2)] shrink-0"
               onMouseLeave={wfFocus.clearHover}
             >
               {(
@@ -649,24 +649,24 @@ export function DashboardPage({
                     onFocus={() => wfFocus.setHovered(leg.kind)}
                     onBlur={wfFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-1 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      'inline-flex items-center justify-center gap-1.5 h-full px-2 rounded-lg whitespace-nowrap cursor-pointer transition-all duration-200 min-w-0',
                       isPinned
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
                         : isActive
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                        ? 'bg-[var(--fs-surface)]/90 text-[var(--fs-ink)] font-semibold shadow-sm'
                         : isDimmed
                         ? 'opacity-40 hover:opacity-75'
-                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
+                        : 'font-medium hover:bg-[var(--fs-surface)]/65 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
                       className={[
-                        'w-2.5 h-2.5 rounded-[2px] transition-transform duration-200',
-                        isActive ? 'scale-125 shadow-sm' : '',
+                        'w-2.5 h-2.5 rounded-[3px] shrink-0 transition-transform duration-200',
+                        isActive ? 'scale-115 shadow-sm' : '',
                       ].join(' ')}
                       style={{ backgroundColor: leg.colorVar }}
                     />
-                    <span>{leg.label}</span>
+                    <span className="truncate">{leg.label}</span>
                   </button>
                 );
               })}
@@ -784,8 +784,8 @@ export function DashboardPage({
       {/* Bottom row: Revenue & Cost Comparison + Cost Distribution Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <article className="lg:col-span-7 bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-            <div>
+          <div className="flex flex-col gap-3 mb-4">
+            <div className="min-w-0">
               <h2 className="text-[16px] font-semibold text-[var(--fs-ink)]">
                 {tr("Umsatz- und Kostenvergleich")}
               </h2>
@@ -794,7 +794,7 @@ export function DashboardPage({
               </p>
             </div>
             <div
-              className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--fs-ink-2)]"
+              className="grid grid-cols-2 sm:grid-cols-3 items-stretch sm:h-10 w-full p-1.5 sm:p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-1 sm:gap-0.5 text-[12.5px] sm:text-[12px] text-[var(--fs-ink-2)]"
               onMouseLeave={compareFocus.clearHover}
             >
               {(
@@ -819,20 +819,20 @@ export function DashboardPage({
                     onFocus={() => compareFocus.setHovered(item.key)}
                     onBlur={compareFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-1 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      'inline-flex items-center justify-center gap-1.5 min-h-9 sm:h-full px-2.5 rounded-lg whitespace-nowrap cursor-pointer transition-all duration-200 last:col-span-2 sm:last:col-span-1',
                       isPinned
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
                         : isActive
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                        ? 'bg-[var(--fs-surface)]/90 text-[var(--fs-ink)] font-semibold shadow-sm'
                         : isDimmed
                         ? 'opacity-40 hover:opacity-75'
-                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
+                        : 'text-[var(--fs-ink)]/85 font-medium hover:bg-[var(--fs-surface)]/65 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
                       className={[
-                        'w-2.5 h-2.5 rounded-[2px] transition-transform duration-200',
-                        isActive ? 'scale-125 shadow-sm' : '',
+                        'w-2.5 h-2.5 rounded-[3px] shrink-0 transition-transform duration-200',
+                        isActive ? 'scale-115 shadow-sm' : '',
                       ].join(' ')}
                       style={{ backgroundColor: item.colorVar }}
                     />

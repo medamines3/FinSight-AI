@@ -161,15 +161,15 @@ export function RichMessage({
       {/* Structured inline chart when valid numeric data exists */}
       {chartableRows.length > 0 && (
         <div className="pt-2 border-t border-[var(--fs-line)]">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--fs-ink-3)] mb-2">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="flex flex-col gap-2.5 text-[12px] text-[var(--fs-ink-3)] mb-2.5">
+            <div className="flex items-center justify-between gap-2 min-w-0">
               <span className="font-medium text-[var(--fs-ink)] truncate">
                 {structuredData?.name || tr('Kennzahlenvergleich')}
               </span>
               {structuredData?.period && <span className="shrink-0">{structuredData.period}</span>}
             </div>
             <div
-              className="flex items-center gap-1.5 text-[11px] text-[var(--fs-ink-2)] shrink-0"
+              className="grid grid-cols-2 items-stretch h-9 w-full p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 text-[11.5px] text-[var(--fs-ink-2)]"
               onMouseLeave={chartFocus.clearHover}
             >
               {(
@@ -193,21 +193,24 @@ export function RichMessage({
                     onFocus={() => chartFocus.setHovered(leg.key)}
                     onBlur={chartFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      'inline-flex items-center justify-center gap-1.5 h-full px-2 rounded-lg whitespace-nowrap cursor-pointer transition-all duration-200 min-w-0',
                       isPinned
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
                         : isActive
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                        ? 'bg-[var(--fs-surface)]/90 text-[var(--fs-ink)] font-semibold shadow-sm'
                         : isDimmed
                         ? 'opacity-40 hover:opacity-75'
-                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
+                        : 'font-medium hover:bg-[var(--fs-surface)]/65 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
-                      className="w-2 h-2 rounded-[2px]"
+                      className={[
+                        'w-2.5 h-2.5 rounded-[3px] shrink-0 transition-transform duration-200',
+                        isActive ? 'scale-115' : '',
+                      ].join(' ')}
                       style={{ backgroundColor: leg.colorVar }}
                     />
-                    <span>{tr(leg.key)}</span>
+                    <span className="truncate">{tr(leg.key)}</span>
                   </button>
                 );
               })}

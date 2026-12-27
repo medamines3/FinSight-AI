@@ -14,6 +14,7 @@ import {
   Suspense,
   useContext,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -22,6 +23,7 @@ import {
 
 import { Menu, Moon, Sun, FileSpreadsheet } from 'lucide-react';
 import { AiLogo } from '@/components/AiLogo';
+import { LanguageMenu } from '@/components/LanguageMenu';
 import {
   BASE_2026,
   DEFAULT_RATES,
@@ -174,6 +176,72 @@ export function AppShell({ children,pathname }: { children: ReactNode; pathname:
   const [researchResult, setResearchResult] = useState<ResearchResultState | null>(null);
   const [researchLoading, setResearchLoading] = useState(false);
   const [researchError, setResearchError] = useState<string | null>(null);
+
+  // Mobile-only: collapse header Row 2 (KI-Assistent / Excel) on scroll down, reveal on scroll up
+  const [mobileActionsHidden, setMobileActionsHidden] = useState(false);
+  const scrollStateRef = useRef({ lastY: 0, delta: 0, lastToggle: 0 });
+
+  useEffect(() => {
+    setMobileActionsHidden(false);
+    scrollStateRef.current.lastY = window.scrollY;
+    scrollStateRef.current.delta = 0;
+  }, [activePage]);
+
+  useEffect(() => {
+    if (mobileMenuOpen || assistantOpen || importOpen) {
+      setMobileActionsHidden(false);
+    }
+  }, [mobileMenuOpen, assistantOpen, importOpen]);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onScroll = () => {
+      if (!mq.matches) {
+        setMobileActionsHidden(false);
+        return;
+      }
+      const now = performance.now();
+      const y = Math.max(0, window.scrollY);
+      const s = scrollStateRef.current;
+      const diff = y - s.lastY;
+      s.lastY = y;
+
+      if (y <= 32) {
+        s.delta = 0;
+        setMobileActionsHidden(false);
+        return;
+      }
+
+      if (now - s.lastToggle < 280) return;
+
+      if ((diff > 0 && s.delta < 0) || (diff < 0 && s.delta > 0)) {
+        s.delta = diff;
+      } else {
+        s.delta += diff;
+      }
+
+      if (s.delta > 24 && y > 96) {
+        s.delta = 0;
+        s.lastToggle = now;
+        setMobileActionsHidden(true);
+      } else if (s.delta < -18) {
+        s.delta = 0;
+        s.lastToggle = now;
+        setMobileActionsHidden(false);
+      }
+    };
+
+    const onMediaChange = () => {
+      if (!mq.matches) setMobileActionsHidden(false);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    mq.addEventListener('change', onMediaChange);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      mq.removeEventListener('change', onMediaChange);
+    };
+  }, []);
 
   // Detect runtime once on boot
   useEffect(() => {
@@ -641,30 +709,7 @@ export function AppShell({ children,pathname }: { children: ReactNode; pathname:
 
             {/* Mobile right utilities (aligned strictly to h-9 with Menu) */}
             <div className="flex md:hidden items-center gap-1.5 shrink-0">
-              <div
-                role="group"
-                aria-label={tr('Sprache', 'Language')}
-                className="flex items-center h-9 p-0.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[11.5px] font-semibold"
-              >
-                {(['de', 'en'] as const).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setLang(code)}
-                    aria-pressed={lang === code}
-                    title={code === 'de' ? 'Deutsch' : 'English'}
-                    aria-label={code === 'de' ? 'Deutsch' : 'English'}
-                    className={[
-                      'px-2 h-full rounded-[6px] uppercase tracking-wide transition-colors cursor-pointer',
-                      lang === code
-                        ? 'bg-[var(--fs-accent)] text-white dark:text-[#070d1c]'
-                        : 'text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)]',
-                    ].join(' ')}
-                  >
-                    {code}
-                  </button>
-                ))}
-              </div>
+              <LanguageMenu lang={lang} onSelect={setLang} compact />
               <button
                 type="button"
                 onClick={() => setDarkMode((v) => !v)}
@@ -677,75 +722,63 @@ export function AppShell({ children,pathname }: { children: ReactNode; pathname:
             </div>
           </div>
 
-          {/* Mobile Row 2 / Desktop Zone 2: Primary analyst actions */}
-          <div className="px-3 sm:px-4 pb-2.5 pt-2 border-t border-[var(--fs-line)]/70 bg-[var(--fs-surface-2)]/35 md:border-t-0 md:bg-transparent md:p-0">
-            <div className="grid grid-cols-2 gap-2 md:flex md:items-center md:justify-center md:gap-1.5 md:p-1 md:rounded-xl md:border md:border-[var(--fs-line-strong)] md:bg-[var(--fs-surface-2)]/80">
-              <button
-                type="button"
-                onClick={() => {
-                  if (activePage === 'research' || activePage === 'market') {
-                    setAssistantMode('research');
-                  }
-                  setAssistantOpen(true);
-                }}
-                className="inline-flex items-center justify-center gap-2 h-9 md:h-auto px-3 md:px-4 md:py-1.5 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-semibold hover:opacity-90 active:scale-[0.99] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <AiLogo className="w-[17px] h-[17px] shrink-0" />
-                <span className="truncate">{tr("KI-Assistent")}</span>
-              </button>
+          {/* Mobile Row 2 / Desktop Zone 2: Primary analyst actions (auto-collapses on mobile scroll down) */}
+          <div
+            className={[
+              'grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] md:block md:opacity-100 md:pointer-events-auto',
+              mobileActionsHidden
+                ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                : 'grid-rows-[1fr] opacity-100 pointer-events-auto',
+            ].join(' ')}
+          >
+            <div className="overflow-hidden md:overflow-visible">
+              <div className="px-3 sm:px-4 pb-2.5 pt-2 border-t border-[var(--fs-line)]/70 bg-[var(--fs-surface-2)]/35 md:border-t-0 md:bg-transparent md:p-0">
+                <div className="grid grid-cols-2 gap-2 md:flex md:items-center md:justify-center md:gap-1.5 md:p-1 md:rounded-xl md:border md:border-[var(--fs-line-strong)] md:bg-[var(--fs-surface-2)]/80">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activePage === 'research' || activePage === 'market') {
+                        setAssistantMode('research');
+                      }
+                      setAssistantOpen(true);
+                    }}
+                    className="inline-flex items-center justify-center gap-2 h-9 md:h-auto px-3 md:px-4 md:py-1.5 rounded-lg bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-semibold hover:opacity-90 active:scale-[0.99] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <AiLogo className="w-[17px] h-[17px] shrink-0" />
+                    <span className="truncate">{tr("KI-Assistent")}</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setImportEverOpened(true);
-                  setImportOpen(true);
-                }}
-                title={tr("Finanzdaten aus Excel oder CSV importieren")}
-                aria-label={tr("Excel importieren")}
-                className={[
-                  'inline-flex items-center justify-center gap-1.5 h-9 md:h-auto px-3 md:px-3.5 md:py-1.5 rounded-lg border border-[var(--fs-line)] md:border-0 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
-                  importFileName
-                    ? 'bg-[var(--fs-pos-soft)] text-[var(--fs-pos)] border-[var(--fs-pos)]/30'
-                    : 'bg-[var(--fs-surface)] md:bg-transparent text-[var(--fs-ink)] hover:bg-[var(--fs-surface)]',
-                ].join(' ')}
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-                <span className="min-[390px]:hidden truncate">
-                  {importFileName ? tr('Excel aktiv') : 'Excel'}
-                </span>
-                <span className="hidden min-[390px]:inline truncate">
-                  {importFileName ? tr('Excel aktiv') : tr('Excel importieren')}
-                </span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImportEverOpened(true);
+                      setImportOpen(true);
+                    }}
+                    title={tr("Finanzdaten aus Excel oder CSV importieren")}
+                    aria-label={tr("Excel importieren")}
+                    className={[
+                      'inline-flex items-center justify-center gap-1.5 h-9 md:h-auto px-3 md:px-3.5 md:py-1.5 rounded-lg border border-[var(--fs-line)] md:border-0 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer',
+                      importFileName
+                        ? 'bg-[var(--fs-pos-soft)] text-[var(--fs-pos)] border-[var(--fs-pos)]/30'
+                        : 'bg-[var(--fs-surface)] md:bg-transparent text-[var(--fs-ink)] hover:bg-[var(--fs-surface)]',
+                    ].join(' ')}
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                    <span className="min-[390px]:hidden truncate">
+                      {importFileName ? tr('Excel aktiv') : 'Excel'}
+                    </span>
+                    <span className="hidden min-[390px]:inline truncate">
+                      {importFileName ? tr('Excel aktiv') : tr('Excel importieren')}
+                    </span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Desktop Zone 3: Language + Theme utilities */}
           <div className="hidden md:flex items-center justify-end gap-2 shrink-0">
-            <div
-              role="group"
-              aria-label={tr('Sprache', 'Language')}
-              className="flex items-center h-9 p-0.5 rounded-lg border border-[var(--fs-line)] bg-[var(--fs-surface)] text-[12px] font-semibold"
-            >
-              {(['de', 'en'] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  aria-pressed={lang === code}
-                  title={code === 'de' ? 'Deutsch' : 'English'}
-                  aria-label={code === 'de' ? 'Deutsch' : 'English'}
-                  className={[
-                    'px-2 h-full rounded-[6px] uppercase tracking-wide transition-colors cursor-pointer',
-                    lang === code
-                      ? 'bg-[var(--fs-accent)] text-white dark:text-[#070d1c]'
-                      : 'text-[var(--fs-ink-3)] hover:text-[var(--fs-ink)]',
-                  ].join(' ')}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
+            <LanguageMenu lang={lang} onSelect={setLang} />
             <button
               type="button"
               onClick={() => setDarkMode((v) => !v)}
@@ -768,6 +801,27 @@ export function AppShell({ children,pathname }: { children: ReactNode; pathname:
           © 2026 Mohammed Amine Smali
         </footer>
       </div>
+
+      {/* Discreet mobile floating AI Assistant button when header Row 2 is collapsed */}
+      <button
+        type="button"
+        onClick={() => {
+          if (activePage === 'research' || activePage === 'market') {
+            setAssistantMode('research');
+          }
+          setAssistantOpen(true);
+        }}
+        aria-label={tr("KI-Assistent")}
+        title={tr("KI-Assistent")}
+        className={[
+          'no-print md:hidden fixed bottom-5 right-4 z-30 h-12 w-12 rounded-full bg-[var(--fs-accent)] text-[var(--fs-surface)] shadow-[0_10px_28px_-6px_rgba(15,23,42,0.5)] ring-1 ring-white/20 grid place-items-center transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer',
+          mobileActionsHidden && !assistantOpen && !mobileMenuOpen && !importOpen
+            ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+            : 'opacity-0 translate-y-3 scale-90 pointer-events-none',
+        ].join(' ')}
+      >
+        <AiLogo className="w-6 h-6" />
+      </button>
 
       {/* Expandable AI Financial Assistant */}
       {isPublic ? (assistantOpen && <Unavailable close={()=>setAssistantOpen(false)} />) : <AssistantDrawer fiscalYear={chatYear}

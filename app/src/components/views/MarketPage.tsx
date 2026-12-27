@@ -125,19 +125,19 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
 
   return (
     <div className="space-y-6 fs-view-enter">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold tracking-tight">
-            {tr("Marktintelligenz")}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[clamp(24px,2.5vw,32px)] font-bold leading-tight tracking-tight">
+            {tr("Markt & Wettbewerb")}
           </h1>
-          <p className="text-[13.5px] text-[var(--fs-ink-3)] mt-1">
+          <p className="text-[13.5px] leading-snug text-[var(--fs-ink-3)] mt-1">
             {tr("Wettbewerbs-Benchmarking, Branchenkontext und verifizierte Marktvergleiche")}
           </p>
         </div>
         <button
           type="button"
           onClick={() => onAskMarketResearch(tr(MARKET_PROMPTS[0]))}
-          className="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--fs-accent)] text-white dark:text-[#070d1c] text-[13px] font-medium hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
+          className="self-start lg:self-auto inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[var(--fs-accent)] text-[var(--fs-surface)] text-[13px] font-medium hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <AiLogo className="w-[18px] h-[18px]" />
           <span>{tr("Marktrecherche starten")}</span>
@@ -260,15 +260,15 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
       {/* Competitor Benchmarking Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-            <div>
+          <div className="flex flex-col gap-3 mb-4">
+            <div className="min-w-0">
               <h2 className="text-[16px] font-semibold">{tr("Umsatzvergleich (Benchmark)")}</h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
                 {tr("In Mio. € · Es werden nur vorhandene Zahlen gezeichnet")}
               </p>
             </div>
             <div
-              className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
+              className="grid grid-cols-2 items-stretch h-10 w-full p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 text-[12px] text-[var(--fs-ink-2)]"
               onMouseLeave={revFocus.clearHover}
             >
               {(
@@ -292,21 +292,24 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                     onFocus={() => revFocus.setHovered(leg.key)}
                     onBlur={revFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      'inline-flex items-center justify-center gap-1.5 h-full px-2 rounded-lg whitespace-nowrap cursor-pointer transition-all duration-200 min-w-0',
                       isPinned
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
                         : isActive
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                        ? 'bg-[var(--fs-surface)]/90 text-[var(--fs-ink)] font-semibold shadow-sm'
                         : isDimmed
                         ? 'opacity-40 hover:opacity-75'
-                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
+                        : 'font-medium hover:bg-[var(--fs-surface)]/65 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
-                      className="w-2.5 h-2.5 rounded-[2px]"
+                      className={[
+                        'w-2.5 h-2.5 rounded-[3px] shrink-0 transition-transform duration-200',
+                        isActive ? 'scale-115' : '',
+                      ].join(' ')}
                       style={{ backgroundColor: leg.colorVar }}
                     />
-                    <span>{leg.label}</span>
+                    <span className="truncate">{leg.label}</span>
                   </button>
                 );
               })}
@@ -373,15 +376,15 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
         </article>
 
         <article className="bg-[var(--fs-surface)] border border-[var(--fs-line)] rounded-xl p-5 min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-            <div>
+          <div className="flex flex-col gap-3 mb-4">
+            <div className="min-w-0">
               <h2 className="text-[16px] font-semibold">{tr("Profitabilitätsvergleich (EBITDA-Marge)")}</h2>
               <p className="text-[12.5px] text-[var(--fs-ink-3)] mt-0.5">
                 {tr("In % · Abgrenzungsunterschiede bei externen Quellen beachten")}
               </p>
             </div>
             <div
-              className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-2)]"
+              className="grid grid-cols-3 items-stretch h-10 w-full p-1 rounded-xl bg-[var(--fs-surface-2)] border border-[var(--fs-line)] gap-0.5 text-[12px] text-[var(--fs-ink-2)]"
               onMouseLeave={marginFocus.clearHover}
             >
               {(
@@ -406,21 +409,24 @@ export function MarketPage({ companyName, baseValues, importFileName, onAskMarke
                     onFocus={() => marginFocus.setHovered(leg.key)}
                     onBlur={marginFocus.clearHover}
                     className={[
-                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md whitespace-nowrap cursor-pointer transition-all duration-200',
+                      'inline-flex items-center justify-center gap-1.5 h-full px-2 rounded-lg whitespace-nowrap cursor-pointer transition-all duration-200 min-w-0',
                       isPinned
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
+                        ? 'bg-[var(--fs-surface)] text-[var(--fs-ink)] font-semibold ring-1 ring-[var(--fs-accent)]/65 shadow-sm'
                         : isActive
-                        ? 'bg-[var(--fs-surface-2)] text-[var(--fs-ink)] font-semibold scale-105'
+                        ? 'bg-[var(--fs-surface)]/90 text-[var(--fs-ink)] font-semibold shadow-sm'
                         : isDimmed
                         ? 'opacity-40 hover:opacity-75'
-                        : 'hover:bg-[var(--fs-surface-2)]/60 hover:text-[var(--fs-ink)]',
+                        : 'font-medium hover:bg-[var(--fs-surface)]/65 hover:text-[var(--fs-ink)]',
                     ].join(' ')}
                   >
                     <span
-                      className="w-2.5 h-2.5 rounded-[2px]"
+                      className={[
+                        'w-2.5 h-2.5 rounded-[3px] shrink-0 transition-transform duration-200',
+                        isActive ? 'scale-115' : '',
+                      ].join(' ')}
                       style={{ backgroundColor: leg.colorVar }}
                     />
-                    <span>{leg.label}</span>
+                    <span className="truncate">{leg.label}</span>
                   </button>
                 );
               })}

@@ -1,5 +1,6 @@
 import { tr } from '@/lib/i18n';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   LayoutDashboard,
@@ -11,7 +12,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ExternalLink,
+  X,
 } from 'lucide-react';
+
+const LINKEDIN_URL = 'https://www.linkedin.com/in/mohammed-amine-smali/';
+const LINKEDIN_DISPLAY_URL = 'linkedin.com/in/mohammed-amine-smali';
 
 export type PageId =
   | 'dashboard'
@@ -36,11 +41,11 @@ export const NAV_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'szenarien', label: 'Szenarioanalyse', icon: GitCompareArrows },
-  { id: 'sensitivitaet', label: 'Sensitivitätsanalyse', icon: SlidersHorizontal },
-  { id: 'research', label: 'Financial Research', icon: SearchCheck },
-  { id: 'market', label: 'Marktintelligenz', icon: TrendingUp },
-  { id: 'berichte', label: 'Finanzberichte', icon: FileSpreadsheet },
+  { id: 'szenarien', label: 'Szenarioplanung', icon: GitCompareArrows },
+  { id: 'sensitivitaet', label: 'Risiko & Sensitivität', icon: SlidersHorizontal },
+  { id: 'research', label: 'Unternehmensanalyse', icon: SearchCheck },
+  { id: 'market', label: 'Markt & Wettbewerb', icon: TrendingUp },
+  { id: 'berichte', label: 'Finanzreporting', icon: FileSpreadsheet },
 ];
 
 interface SidebarProps {
@@ -60,6 +65,47 @@ export function Sidebar({
 }: SidebarProps) {
   const [closing, setClosing] = useState(false);
   const wasOpenRef = useRef(mobileOpen);
+  const [linkedinOpen, setLinkedinOpen] = useState(false);
+  const [linkedinClosing, setLinkedinClosing] = useState(false);
+  const linkedinTimerRef = useRef<number | null>(null);
+
+  const openLinkedInModal = useCallback(() => {
+    if (linkedinTimerRef.current !== null) {
+      window.clearTimeout(linkedinTimerRef.current);
+      linkedinTimerRef.current = null;
+    }
+    setLinkedinClosing(false);
+    setLinkedinOpen(true);
+  }, []);
+
+  const closeLinkedInModal = useCallback(() => {
+    setLinkedinClosing(true);
+    if (linkedinTimerRef.current !== null) {
+      window.clearTimeout(linkedinTimerRef.current);
+    }
+    linkedinTimerRef.current = window.setTimeout(() => {
+      setLinkedinOpen(false);
+      setLinkedinClosing(false);
+      linkedinTimerRef.current = null;
+    }, 210);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (linkedinTimerRef.current !== null) {
+        window.clearTimeout(linkedinTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!linkedinOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeLinkedInModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [linkedinOpen, closeLinkedInModal]);
 
   useEffect(() => {
     if (mobileOpen) {
@@ -249,9 +295,13 @@ export function Sidebar({
           </button>
 
           <a
-            href="https://www.linkedin.com/in/mohammed-amine-smali/"
+            href={LINKEDIN_URL}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => {
+              e.preventDefault();
+              openLinkedInModal();
+            }}
             title={tr("LinkedIn-Profil von Mohammed Amine Smali öffnen")}
             aria-label={tr("LinkedIn-Profil von Mohammed Amine Smali öffnen")}
             className={[
@@ -283,6 +333,135 @@ export function Sidebar({
           </a>
         </div>
       </aside>
+
+      {linkedinOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="no-print fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="linkedin-redirect-title"
+          >
+            <div
+              className={[
+                'absolute inset-0 bg-[var(--fs-sidebar)]/65 backdrop-blur-[6px]',
+                linkedinClosing ? 'fs-backdrop-fade-out' : 'fs-backdrop-fade',
+              ].join(' ')}
+              onClick={closeLinkedInModal}
+              aria-hidden="true"
+            />
+
+            <div
+              className={[
+                'relative z-10 w-full max-w-[440px] overflow-hidden rounded-2xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] shadow-[var(--fs-shadow-modal)]',
+                linkedinClosing ? 'fs-modal-exit' : 'fs-modal-spring',
+              ].join(' ')}
+            >
+              {/* Hero header */}
+              <div className="relative overflow-hidden bg-[var(--fs-hero-bg)] px-5 pt-4 pb-4 text-[var(--fs-hero-ink)]">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 left-0 right-0 h-[1.5px] overflow-hidden"
+                >
+                  <div className="fs-sheen-bar h-full w-1/3 bg-linear-to-r from-transparent via-[var(--fs-hero-accent)] to-transparent" />
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-14 -right-10 h-36 w-36 rounded-full bg-[#0a66c2] opacity-30 blur-3xl"
+                />
+
+                <div className="relative flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div
+                      aria-hidden="true"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0a66c2] text-white shadow-sm ring-1 ring-white/20"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="h-5 w-5 fill-current"
+                        aria-hidden="true"
+                      >
+                        <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.61V19.5H20.44V13.02Z" />
+                      </svg>
+                    </div>
+                    <div className="min-w-0">
+                      <h2
+                        id="linkedin-redirect-title"
+                        className="font-display text-[16px] font-semibold tracking-[-0.01em] text-[var(--fs-hero-ink)]"
+                      >
+                        {tr('Weiterleitung zu LinkedIn', 'Redirecting to LinkedIn')}
+                      </h2>
+                      <p className="mt-0.5 text-[12px] text-[var(--fs-hero-ink)]/80">
+                        {tr('Externer Link · linkedin.com', 'External link · linkedin.com')}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeLinkedInModal}
+                    aria-label={tr('Schließen', 'Close')}
+                    className="shrink-0 cursor-pointer rounded-lg p-1.5 text-[var(--fs-hero-muted)] transition-colors hover:bg-[var(--fs-hero-ink)]/10 hover:text-[var(--fs-hero-ink)]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Body */}
+              <div className="space-y-4 p-5">
+                <p className="text-[13.5px] leading-relaxed text-[var(--fs-ink-2)]">
+                  {tr(
+                    'Dieser Link leitet Sie weiter zu linkedin.com zum LinkedIn-Profil von Mohammed Amine Smali – für weitere Informationen, Projekte und direkten Kontakt.',
+                    'This link will redirect you to linkedin.com to the LinkedIn profile of Mohammed Amine Smali — for more information, projects, and direct contact.'
+                  )}
+                </p>
+
+                <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-line)] bg-[var(--fs-surface-2)] px-3.5 py-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#1a2c56] border border-[#2c447e] font-display text-xs font-semibold text-white"
+                  >
+                    MS
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-semibold text-[var(--fs-ink)]">
+                      Mohammed Amine Smali
+                    </div>
+                    <div className="truncate font-mono-num text-[11.5px] text-[var(--fs-ink-3)]">
+                      {LINKEDIN_DISPLAY_URL}
+                    </div>
+                  </div>
+                  <ExternalLink
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-[var(--fs-ink-3)]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={closeLinkedInModal}
+                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-xl border border-[var(--fs-line-strong)] bg-[var(--fs-surface)] px-4 text-[13px] font-medium text-[var(--fs-ink)] transition-colors hover:border-[var(--fs-accent)] hover:bg-[var(--fs-surface-2)]"
+                  >
+                    {tr('Abbrechen', 'Cancel')}
+                  </button>
+                  <a
+                    href={LINKEDIN_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={closeLinkedInModal}
+                    className="fs-btn-lift inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--fs-accent)] px-4 text-[13px] font-semibold text-[var(--fs-surface)] transition-opacity hover:opacity-90"
+                  >
+                    <span className="truncate">{tr('Zu LinkedIn', 'Open LinkedIn')}</span>
+                    <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }
